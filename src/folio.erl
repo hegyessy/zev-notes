@@ -33,6 +33,12 @@ notebook(Base) ->
         {post, ~"/notes/:slug/edit", Edit, fun save/1}
     ]) ++ [
         {post, ~"/notes/:slug/current", Edit, fun current/1},
+        {post, ~"/notes/:slug/files", Edit, fun folio_file:start/1},
+        {post, ~"/notes/:slug/files/:token/parts/:offset", Edit, fun folio_file:part/1},
+        {post, ~"/notes/:slug/files/:token/finish", Edit, fun folio_file:finish/1},
+        {post, ~"/notes/:slug/files/:token/cancel", Edit, fun folio_file:cancel/1},
+        {post, ~"/notes/:slug/files/:token/remove", Delete, fun folio_file:remove/1},
+        {get, ~"/notes/:slug/files/:token", Read, fun folio_file:download/1},
         {post, ~"/preview", Edit, fun preview/1},
         {get, ~"/notes/:slug/delete", Delete, fun confirm/1},
         {post, ~"/notes/:slug/delete", Delete, fun delete/1}
@@ -51,7 +57,9 @@ database() ->
     {zev_store, (folio_notes:options())#{seed => fun folio_notes:seed/1}}.
 
 children() ->
+    _ = folio_file:limit(),
     [zev_pool:child_spec(folio_notes, folio_notes:options()),
+     #{id => folio_cleanup, start => {folio_cleanup, start_link, []}},
      #{id => folio_room, start => {folio_room, start_link, []}}].
 
 scope(#{state := #{scope := Scope}}) -> Scope.
@@ -83,7 +91,8 @@ display(Ctx, Template) ->
         unavailable -> busy()
     end.
 
-reading(#{body := Body} = Note) ->
+reading(#{body := Body, files := Files} = Row) ->
+    Note = Row#{has_files => Files =/= []},
     case formatted(Body) of
         #{html := Html} -> Note#{html => {zev_html, Html}};
         Other -> maps:merge(Note, Other)
@@ -118,7 +127,8 @@ editor(#{params := Params} = Ctx, Status, Draft) ->
         #{~"slug" := _} -> {zev_router:path(~"/notes/:slug/edit", maps:with([~"slug"], Params)), ~"Edit note"};
         _ -> {~"/new", ~"New note"}
     end,
-    zev:render(Ctx, Status, ~"editor", #{title => Heading, action => path(Ctx, Action), draft => Draft}).
+    zev:render(Ctx, Status, ~"editor", #{title => Heading, action => path(Ctx, Action), draft => Draft,
+        max_file => folio_file:limit()}).
 
 %% Read only after a hint. A repeated hint costs no note payload.
 current(#{state := #{form := Form}} = Ctx) ->

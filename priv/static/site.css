@@ -157,3 +157,16 @@ header form a::before { display: none; }
   background: var(--rule);
   font: 1rem/1.6 ui-monospace, monospace;
 }
+
+.files { margin: 2rem 0; border-top: 1px solid var(--rule); padding-top: 1rem; }
+.files h2 { margin: 0; font: 600 1rem/1.5 system-ui, sans-serif; }
+.files ul { margin: 0; padding: 0; }
+.files li { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: space-between; margin-top: .75rem; }
+.files a, .files summary, .files .row button { font: 1rem/1.5 system-ui, sans-serif; cursor: pointer; }
+.files a, .files .row button { text-decoration: underline; text-underline-offset: .2em; }
+.files .row button { color: inherit; background: transparent; padding: .45rem 0; }
+.files summary, #file-hint { color: var(--muted); }
+.files details form { margin-top: .5rem; }
+.files progress:not([hidden]), .files small { display: block; width: 100%; margin-top: .5rem; }
+.files small:empty { margin: 0; }
+#percent { float: right; margin-left: .75rem; font: .875rem/1.5 system-ui, sans-serif; }

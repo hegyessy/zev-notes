@@ -16,7 +16,7 @@ with_writers(Test) ->
             {ok, _} = folio_writer:create(Store, ~"lee", password(~"lee")),
             ok = zev_store:transaction(Store, fun folio_notes:seed/1)
         end),
-        Options = #{database => File, models => [folio_note, folio_tag, folio_writer, folio_share]},
+        Options = #{database => File, models => maps:get(models, folio_notes:options())},
         {ok, Pool} = zev_pool:start_link(folio_notes, fun() -> Options end),
         try
             ready(200),
@@ -41,7 +41,7 @@ with_file(Test) ->
     after ok = file:del_dir_r(Dir) end.
 
 with_store(File, Test) ->
-    {ok, Store} = zev_store:open(File, [folio_note, folio_tag, folio_writer, folio_share]),
+    {ok, Store} = zev_store:open(File, maps:get(models, folio_notes:options())),
     try Test(Store) after zev_store:close(Store) end.
 
 storage_test() ->
@@ -476,3 +476,93 @@ current_test() ->
         {Denied, _} = zev_test:submit(Lee, Shared, #{}),
         ?assertMatch(#{status := 404}, Denied)
     end).
+
+attachment_test_() -> {timeout, 15, fun attachment/0}.
+
+attachment() ->
+    with_writers(fun(Guest) ->
+        Owner = login(Guest, ~"owner"),
+        Lee = login(Guest, ~"lee"),
+        {Edit, _} = form(Owner, ~"/notes/ferry/edit"),
+        {New, _} = form(Lee, ~"/new"),
+        Path = ~"/notes/ferry/files",
+        Fields = #{~"filename" => ~"Café.bin", ~"total" => ~"4"},
+        Begin = fun(Values) ->
+            {Reply, _} = zev_test:submit(Owner, Edit#{action => Path}, Values),
+            Reply
+        end,
+        ?assertMatch(#{status := 422}, Begin(Fields#{~"total" => integer_to_binary(folio_file:limit() + 1)})),
+        ?assertMatch(#{status := 422}, Begin(Fields#{~"filename" => ~"../notes"})),
+        Open = fun() ->
+            #{~"token" := Token} = json:decode(zev_test:body(Begin(Fields))),
+            <<Path/binary, "/", Token/binary>>
+        end,
+        Bytes = <<0, 127, 128, 255>>,
+        File = Open(),
+        Shared = <<"/books/owner", File/binary>>,
+        ?assertEqual(409, file_post(Owner, Edit, File, ~"/finish", <<>>)),
+        ?assertEqual(409, file_post(Owner, Edit, File, ~"/parts/1", Bytes)),
+        ?assertEqual(409, file_post(Owner, Edit, File, ~"/parts/0", <<0>>)),
+        ?assertEqual(200, file_post(Owner, Edit, File, ~"/parts/0", Bytes)),
+        ?assertEqual(409, file_post(Owner, Edit, File, ~"/parts/0", Bytes)),
+        ?assertMatch({#{status := 404}, _}, zev_test:get(Owner, File)),
+        {ok, Invite} = act(~"owner", #{~"action" => ~"invite", ~"peer" => ~"lee", ~"role" => ~"editor"}),
+        {ok, Member} = act(~"lee", action(Invite, ~"accept", ~"owner")),
+        ?assertEqual(404, file_post(Lee, New, Shared, ~"/finish", <<>>)),
+        ?assertEqual(404, file_post(Lee, New, Shared, ~"/cancel", <<>>)),
+        %% Simulate an interrupted commit. A rollback restores the hidden row.
+        {error, interrupted} = zev_pool:run(folio_notes, fun(Store) ->
+            zev_store:transaction(Store, fun(Tx) ->
+                {ok, [Row]} = zev_store:all(Tx, folio_file),
+                {ok, _} = zev_store:update(Tx, Row, #{expires => 0}),
+                {error, interrupted}
+            end)
+        end),
+        ?assertMatch({#{status := 404}, _}, zev_test:get(Owner, File)),
+        ?assertEqual(200, file_post(Owner, Edit, File, ~"/finish", <<>>)),
+        ?assertEqual(200, file_post(Owner, Edit, File, ~"/finish", <<>>)),
+        ?assertEqual(404, file_post(Owner, Edit, File, ~"/cancel", <<>>)),
+        {ok, Reader} = act(~"owner", action(Member, ~"reader", ~"lee")),
+        {Download, _} = zev_test:get(Lee, Shared),
+        ?assertMatch(#{status := 200, headers := #{~"cache-control" := ~"no-store",
+            ~"x-content-type-options" := ~"nosniff"}}, Download),
+        ?assertEqual(Bytes, zev_test:body(Download)),
+        ?assertEqual(404, file_post(Lee, New, Shared, ~"/remove", <<>>)),
+        ?assertMatch({#{status := 404}, _}, zev_test:get(Owner,
+            binary:replace(File, ~"/ferry/", ~"/blue/"))),
+        ok = act(~"owner", action(Reader, ~"revoke", ~"lee")),
+        ?assertMatch({#{status := 404}, _}, zev_test:get(Lee, Shared)),
+        Cancelled = Open(),
+        200 = file_post(Owner, Edit, Cancelled, ~"/parts/0", Bytes),
+        200 = file_post(Owner, Edit, Cancelled, ~"/cancel", <<>>),
+        404 = file_post(Owner, Edit, Cancelled, ~"/finish", <<>>),
+        file_count(1),
+        Expired = Open(),
+        200 = file_post(Owner, Edit, Expired, ~"/parts/0", Bytes),
+        ok = zev_pool:run(folio_notes, fun(Store) ->
+            zev_store:transaction(Store, fun(Tx) ->
+                folio_file:expire(Tx, erlang:system_time(second) + 901)
+            end)
+        end),
+        file_count(1),
+        ?assertMatch({#{status := 200}, _}, zev_test:get(Owner, File)),
+        {Delete, _} = form(Owner, ~"/notes/ferry/delete"),
+        ?assertMatch({#{status := 303}, _}, zev_test:submit(Owner, Delete, #{})),
+        file_count(0)
+    end).
+
+file_post(#{origin := Origin} = Client, #{fields := #{~"csrf" := Token}}, File, Action, Body) ->
+    Headers = #{~"origin" => Origin, ~"x-csrf-token" => Token,
+                ~"content-type" => ~"application/octet-stream"},
+    {#{status := Code}, _} = zev_test:request(Client, post, <<File/binary, Action/binary>>,
+        #{headers => Headers, body => Body}),
+    Code.
+
+file_count(N) ->
+    Counts = zev_pool:run(folio_notes, fun(Store) ->
+        [begin
+            {ok, Rows} = zev_store:all(Store, Model),
+            length(Rows)
+        end || Model <- [folio_file, folio_part]]
+    end),
+    ?assertEqual([N, N], Counts).

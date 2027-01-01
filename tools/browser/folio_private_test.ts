@@ -87,7 +87,7 @@ for (const engine of engines(['chromium', 'webkit'])) {
       await other.waitForURL(base + '/login');
       await login(other, 'lee');
       await owner.locator('#body').fill('Keep this text');
-      await owner.getByText(/Save refused/).waitFor();
+      await owner.getByText(/Save refused|Saving stopped/).waitFor();
       assertEquals(await owner.locator('#body').inputValue(), 'Keep this text');
       await capture(owner, 'private-draft');
       assertEquals((await other.goto(edit))?.status(), 404);

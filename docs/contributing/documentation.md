@@ -360,6 +360,12 @@ Chapter 8 adds Live to the generated app, repeats the session tests and uses
 `tools/browser/folio_live_test.ts` for delayed updates, composition, fallback,
 reconnection and the boundary between preview and autosave.
 
+Chapter 9 upgrades that database, repeats the private and Live tests and runs
+`tools/browser/folio_share_test.ts`. It uses separate browser profiles to check
+invitations, scoped links, role changes, an open draft, revocation and presence
+across tabs. The test expects the disposable owner and lee accounts from
+the chapter 7 exercise and removes its shared note and membership.
+
 Compare the displayed files with the matching
 chapter tag in the app repository when editing a chapter. Verification uses
 the local package fixture and needs no access to that repository.

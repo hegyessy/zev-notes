@@ -4,10 +4,10 @@ A Markdown notebook built one chapter at a time with [Ze’ev](https://github.co
 
 ## Read the notebook
 
-Use Erlang/OTP 28, rebar3, Git and a network connection for the first build. While the project is private you need access to this repository.
+Use Erlang/OTP 28, rebar3, Git and a network connection for the first build.
 
 ```sh
-git clone git@github.com:hegyessy/zev-notes.git folio
+git clone --branch chapter-02.1 https://github.com/hegyessy/zev-notes.git folio
 cd folio
 bin/zev build
 bin/zev test
@@ -23,14 +23,14 @@ The project CLI and libraries come from Ze’ev 0.15.0. Leave `rebar.lock` in pl
 For a particular checkpoint, clone the tag into a new folder. From your projects folder, run
 
 ```sh
-git clone --branch chapter-01 git@github.com:hegyessy/zev-notes.git folio-01
+git clone --branch chapter-01 https://github.com/hegyessy/zev-notes.git folio-01
 cd folio-01
 git switch -c my-notes
 ```
 
-Use `chapter-02` and `folio-02` for the notebook index. The [chapter plan](https://github.com/hegyessy/zev/issues/111) tracks the app and its lessons.
+Use `chapter-02.1` and `folio-02` for the notebook index. The [chapter plan](https://github.com/hegyessy/zev/issues/111) tracks the app and its lessons.
 
-The private `tutorial` branch carries the Ze’ev documentation site. To preview it alongside the app, run these commands from the app directory in another terminal.
+The draft `tutorial` branch carries the Ze’ev documentation site. To preview it alongside the app, run these commands from the app directory in another terminal.
 
 ```sh
 git worktree add --detach ../folio-guide origin/tutorial

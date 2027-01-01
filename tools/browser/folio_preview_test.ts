@@ -92,6 +92,8 @@ for (const engine of engines(['chromium', 'webkit'])) {
       await body.fill('Uncommitted text');
       await button('Preview').click();
       await html.getByText('Uncommitted text').waitFor();
+      // Leave before the idle timer fires on chapters with autosave.
+      p.once('dialog', (dialog) => dialog.accept());
       await p.goto(url);
       assertEquals(await p.locator('article strong').innerText(), 'Ada');
       await p.getByText('Delete…').click();

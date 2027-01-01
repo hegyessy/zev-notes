@@ -72,3 +72,5 @@ Expect the status command to report “Schema is up to date.” Start with `bin/
 4. Select **Clear filters** to see the notebook again. Stop the app with `q().`.
 
 Search terms and tags appear in URLs and can turn up in history or logs. Use sample data. A localhost bookmark only reaches the same notebook on a machine running it.
+
+Continue with [Save after a pause](/docs/folio-autosave) to save drafts while the editor stays open.

@@ -340,6 +340,16 @@ path on a new server. Chapter 5 checks the pinned parser and exercises the
 editor and preview at the split threshold in `tools/browser/folio_preview_test.ts`.
 Chapter 6 upgrades the same notebook, verifies the old bookmark is still listed,
 and checks pagination and history in `tools/browser/folio_search_test.ts`.
+The chapter 6 follow-up adds `tools/browser/folio_autosave_test.ts` to check
+a delayed create, another writer, text composition, validation and a lost
+request in Chromium and WebKit. To check form restoration in Firefox too,
+install the matching Playwright Firefox build. With Folio running against
+a disposable database, run the following from `tools/browser/`.
+
+```sh
+ZEV_TEST_BASE=http://127.0.0.1:4000 ZEV_TEST_BROWSERS=firefox deno test --frozen -A folio_autosave_test.ts
+```
+
 Compare the displayed files with the matching
 chapter tag in the app repository when editing a chapter. Verification uses
 the local package fixture and needs no access to that repository.

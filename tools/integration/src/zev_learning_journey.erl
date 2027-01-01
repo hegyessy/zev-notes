@@ -159,7 +159,15 @@ folio(Root, Journey, Env, Version) ->
     folio_writing(Root, App, Env),
     folio_browser(Root, App, Env, "folio_preview_test.ts"),
     folio_browser(Root, App, Env, "folio_search_test.ts"),
-    ct:pal("Passed Folio chapters 1 to 6 from the displayed files.").
+    copy(Root, App, [{"folio_idle_app", "src/folio.erl"},
+        {"folio_idle_editor", "priv/views/editor.mustache"},
+        {"folio_idle_css", "priv/static/site.css"},
+        {"folio_idle_script", "priv/static/autosave.js"},
+        {"folio_idle_tests", "test/folio_tests.erl"}]),
+    folio_build(App, Env, Version),
+    folio_writing(Root, App, Env),
+    folio_browser(Root, App, Env, "folio_autosave_test.ts"),
+    ct:pal("Passed Folio chapters 1 to 6 and autosave from the displayed files.").
 
 folio_build(App, Env, Version) ->
     run(["bin/zev", "build"], App, Env),

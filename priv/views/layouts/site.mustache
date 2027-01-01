@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{data.title}}{{^data.title}}folio{{/data.title}}</title>
+  <title>{{data.title}}{{^data.title}}Page not found{{/data.title}} · Folio</title>
   {{#assets.prefix}}<link rel="stylesheet" href="{{#asset}}site.css{{/asset}}">{{/assets.prefix}}
   {{{head}}}
 </head>
 <body>
-  <header><a href="/">folio</a></header>
+  <header><a href="/" aria-label="Folio notebook">Folio</a></header>
   <main>{{{content}}}</main>
 </body>
 </html>

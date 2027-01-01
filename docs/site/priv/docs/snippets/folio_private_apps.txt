@@ -1,0 +1,8 @@
+{application, folio, [
+    {description, "folio web application"},
+    {vsn, "0.1.0"},
+    {modules, []},
+    {registered, []},
+    {applications, [crypto, mork, zev_sqlite, zev_store, zev_csrf, zev_session, kernel, stdlib, zev]},
+    {mod, {zev_application, folio}}
+]}.

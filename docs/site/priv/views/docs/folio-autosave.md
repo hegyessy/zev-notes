@@ -44,3 +44,5 @@ Run `bin/zev build`, then `bin/zev test`. Expect six tests to pass. Run `bin/zev
 4. Copy that draft, then open the note from the notebook in a fresh tab. The first tab’s change should be there. Combine the two edits yourself and wait for **Saved**.
 
 If a save is unconfirmed, copy the draft and check the notebook in a separate tab. Automatically resending a create could make a duplicate. Unsaved changes live in the current tab. Closing it early can lose them. Stop the server with `q().` after checking the saved note.
+
+Next, [give each writer a private notebook](/docs/folio-private).

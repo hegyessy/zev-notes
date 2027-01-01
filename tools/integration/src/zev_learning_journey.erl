@@ -167,7 +167,47 @@ folio(Root, Journey, Env, Version) ->
     folio_build(App, Env, Version),
     folio_writing(Root, App, Env),
     folio_browser(Root, App, Env, "folio_autosave_test.ts"),
-    ct:pal("Passed Folio chapters 1 to 6 and autosave from the displayed files.").
+    Legacy = folio_create(App, Env, ~"A bookmark", #{
+        ~"title" => ~"Old notebook", ~"body" => ~"Keep these words.", ~"tags" => ~"harbour"}),
+    copy(Root, App, [{"folio_private_apps", "src/folio.app.src"},
+        {"folio_private_password", "src/folio_password.erl"},
+        {"folio_private_writer", "src/folio_writer.erl"},
+        {"folio_private_command", "bin/writer"},
+        {"folio_private_note", "src/folio_note.erl"},
+        {"folio_private_store", "src/folio_notes.erl"},
+        {"folio_private_search", "src/folio_search.erl"},
+        {"folio_private_auth", "src/folio_auth.erl"},
+        {"folio_private_app", "src/folio.erl"},
+        {"folio_private_layout", "priv/views/layouts/site.mustache"},
+        {"folio_private_login", "priv/views/login.mustache"},
+        {"folio_private_delete", "priv/views/delete.mustache"},
+        {"folio_private_css", "priv/static/site.css"},
+        {"folio_private_idle", "priv/static/autosave.js"},
+        {"folio_private_tests", "test/folio_tests.erl"}]),
+    folio_build(App, Env, Version),
+    commands(Root, "folio_migrate", App, Env),
+    Writers = string:trim(zev_tool_guide:sample(Root, "folio_private_create")),
+    [folio_writer(App, Env, Line) || Line <- binary:split(Writers, ~"\n", [global])],
+    development_server(App, Env, "/login", ~"Open notebook", fun(_, _, Base) ->
+        ct:pal("~ts", [zev_tool_browser:run(Root, "folio_private_test.ts", ["-A"], Root,
+            [{"ZEV_TEST_BASE", Base}, {"FOLIO_UPGRADE", Legacy}, {"FOLIO_SHOTS", false} | Env], 90000)])
+    end),
+    ct:pal("Passed Folio chapters 1 to 7 from the displayed files.").
+
+folio_writer(App, Env, <<"sh bin/writer ", Name/binary>> = Line) ->
+    Command = string:lexemes(binary_to_list(Line), " "),
+    Process = zev_tool_process:start(Command, #{cwd => App, env => Env, pty => true}),
+    try
+        Password = <<"Only for testing å "/utf8, Name/binary>>,
+        [begin
+            zev_tool_process:output(Process, Prompt, 10000),
+            ok = zev_tool_process:send(Process, <<Password/binary, "\n">>)
+        end || Prompt <- [~"Password ", ~"Repeat password:"]],
+        #{status := 0, output := Output} = zev_tool_process:until(Process,
+            fun(#{status := S}) -> S =/= running end, 15000),
+        nomatch = binary:match(Output, Password),
+        contains(Output, <<"Created writer ", Name/binary>>)
+    after zev_tool_process:stop(Process) end.
 
 folio_build(App, Env, Version) ->
     run(["bin/zev", "build"], App, Env),
@@ -179,15 +219,18 @@ folio_build(App, Env, Version) ->
     [Requirement] = lists:usort([V || {Name, V} <- Deps, Name =/= mork]),
     zev_tool_distribution:locked(App, Version).
 
-folio_restart(App, Env) ->
-    Path = development_server(App, Env, "/", ~"Before the ferry", fun(_, Client, Base) ->
+folio_create(App, Env, Expected, Draft) ->
+    development_server(App, Env, "/", Expected, fun(_, Client, Base) ->
         Form = zev_tool_http:get(Client, Base ++ "/new"),
-        Fields = (maps:from_list(zev_tool_html:fields(Form)))#{
-            ~"title" => ~"A bookmark", ~"body" => ~"Read this after restarting."},
+        Fields = maps:merge(maps:from_list(zev_tool_html:fields(Form)), Draft),
         {ok, {{_, 303, _}, Headers, _}} = zev_tool_http:post_form(Client, Base ++ "/new",
             maps:to_list(Fields), [{"origin", Base}], []),
         "/notes/" ++ _ = proplists:get_value("location", Headers)
-    end),
+    end).
+
+folio_restart(App, Env) ->
+    Path = folio_create(App, Env, ~"Before the ferry", #{
+        ~"title" => ~"A bookmark", ~"body" => ~"Read this after restarting."}),
     development_server(App, Env, "/", ~"A bookmark", fun(_, Client, Base) ->
         contains(zev_tool_http:get(Client, Base ++ Path), ~"Read this after restarting.")
     end).

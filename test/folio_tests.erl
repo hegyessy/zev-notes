@@ -1,10 +1,23 @@
 -module(folio_tests).
 -include_lib("eunit/include/eunit.hrl").
 
-first_note_test() ->
+notebook_test() ->
     App = zev:compile(folio, #{port => 0, request_log => false}),
-    #{status := 200, body := Body} = zev_web:handle(App, zev_web:request(get, ~"/")),
-    Html = iolist_to_binary(Body),
-    ?assertNotEqual(nomatch, binary:match(Html, ~"<h1>Before the ferry</h1>")),
-    ?assertNotEqual(nomatch, binary:match(Html, ~"camera &amp; a notebook")),
-    ?assertMatch(#{status := 404}, zev_web:handle(App, zev_web:request(get, ~"/missing"))).
+    Index = page(App, ~"/", 200),
+    contains(Index, ~"Lemons &amp; jasmine"),
+    [begin
+        contains(Index, iolist_to_binary([~"href=\"", Path, ~"\""])),
+        contains(page(App, Path, 200), iolist_to_binary([~"<h1>", Title, ~"</h1>"]))
+    end || {Path, Title} <- [{~"/notes/ferry", ~"Before the ferry"},
+                             {~"/notes/blue", ~"A study in blue"},
+                             {~"/notes/garden", ~"Lemons &amp; jasmine"}]],
+    contains(page(App, ~"/notes/ferry", 200), ~"camera &amp; a notebook"),
+    contains(page(App, ~"/notes/missing", 404), ~"Page not found"),
+    contains(page(App, ~"/missing", 404), ~"Page not found").
+
+page(App, Path, Status) ->
+    #{status := Status, body := Body} = zev_web:handle(App, zev_web:request(get, Path)),
+    iolist_to_binary(Body).
+
+contains(Html, Text) ->
+    ?assertNotEqual(nomatch, binary:match(Html, Text)).

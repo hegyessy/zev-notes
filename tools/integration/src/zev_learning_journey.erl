@@ -143,7 +143,23 @@ folio(Root, Journey, Env, Version) ->
     folio_build(App, Env, Version),
     folio_writing(Root, App, Env),
     folio_browser(Root, App, Env, "folio_preview_test.ts"),
-    ct:pal("Passed Folio chapters 1 to 5 from the displayed files.").
+    copy(Root, App, [{"folio_search_app", "src/folio.erl"},
+        {"folio_search_note", "src/folio_note.erl"},
+        {"folio_tag", "src/folio_tag.erl"},
+        {"folio_search", "src/folio_search.erl"},
+        {"folio_tagged_store", "src/folio_notes.erl"},
+        {"folio_filters", "priv/views/home.mustache"},
+        {"folio_tagged_editor", "priv/views/editor.mustache"},
+        {"folio_tagged_read", "priv/views/note.mustache"},
+        {"folio_search_css", "priv/static/site.css"},
+        {"folio_search_tests", "test/folio_tests.erl"}]),
+    folio_build(App, Env, Version),
+    commands(Root, "folio_migrate", App, Env),
+    development_server(App, Env, "/", ~"A bookmark", fun(_, _, _) -> ok end),
+    folio_writing(Root, App, Env),
+    folio_browser(Root, App, Env, "folio_preview_test.ts"),
+    folio_browser(Root, App, Env, "folio_search_test.ts"),
+    ct:pal("Passed Folio chapters 1 to 6 from the displayed files.").
 
 folio_build(App, Env, Version) ->
     run(["bin/zev", "build"], App, Env),

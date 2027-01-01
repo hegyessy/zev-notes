@@ -19,7 +19,7 @@ for (const engine of engines(['chromium', 'webkit'])) {
         if (r.headers()['x-zev-live']) {
           if (r.postDataJSON().op === 'event') events++;
         } else if (r.url().endsWith('/preview')) fallback++;
-        else writes++;
+        else if (!r.url().endsWith('/current')) writes++;
       });
       const body = p.locator('#body');
       const preview = p.locator('#preview');

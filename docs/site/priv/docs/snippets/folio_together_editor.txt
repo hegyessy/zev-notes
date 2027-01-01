@@ -1,0 +1,67 @@
+<div class="people">
+  {{^state.owned}}<small>{{state.book}}’s notebook · {{#state.editable}}Editor{{/state.editable}}{{^state.editable}}Reader{{/state.editable}}</small>{{/state.owned}}
+  {{{live.people}}}
+</div>
+<form data-base="{{state.base}}" action="{{data.action}}" method="post" autocomplete="off">
+  <input type="hidden" name="csrf" value="{{state.csrf}}">
+  <input type="hidden" name="revision" value="{{data.draft.revision}}">
+  <div class="row">
+    <a class="back" href="{{state.base}}/">← Notebook</a>
+    {{^data.draft.blocked}}<button type="submit">Save note</button>{{/data.draft.blocked}}
+  </div>
+  <div class="row save-line">
+    <h1 class="label">{{data.title}}</h1>
+    <small id="save-status" role="status"></small>
+  </div>
+  {{#data.draft.message}}<p id="message" role="alert">{{data.draft.message}}</p>{{/data.draft.message}}
+  <button hidden id="retry" type="button">Check for changes</button>
+  <section hidden id="compare" aria-labelledby="saved-heading">
+    <div class="row">
+      <h2 id="saved-heading" tabindex="-1">Saved version</h2>
+      <button id="resolve" type="button">Save my version</button>
+    </div>
+    <p>Combine the changes in your draft below. Saving your version replaces this entire saved note.</p>
+    <strong id="saved-title"></strong>
+    <small id="saved-tags"></small>
+    <pre id="saved-body" tabindex="0"></pre>
+  </section>
+  <div class="metadata">
+    <div>
+      <label for="title">Title</label>
+      <input id="title" name="title" required maxlength="120"
+        {{#data.draft.bad_title}}aria-invalid="true" aria-describedby="message"{{/data.draft.bad_title}}
+        value="{{data.draft.title}}">
+    </div>
+    <div>
+      <label for="tags">Tags</label>
+      <small id="tag-help">Up to 8, comma-separated · 32 characters each</small>
+      <input id="tags" name="tags" aria-describedby="tag-help{{#data.draft.bad_tags}} message{{/data.draft.bad_tags}}"
+        {{#data.draft.bad_tags}}aria-invalid="true"{{/data.draft.bad_tags}}
+        value="{{data.draft.tag_text}}">
+    </div>
+  </div>
+  <div id="modes" role="group" aria-label="Note view" hidden>
+    <button type="button" value="editor" aria-pressed="true">Editor</button>
+    <button type="button" value="preview" aria-pressed="false">Preview</button>
+    <button type="button" value="split" aria-pressed="false">Split</button>
+  </div>
+  <div role="status" id="status"></div>
+  <div class="panes">
+    <div id="source">
+      <label for="body">Note</label>
+      <textarea id="body" name="body" rows="10"
+        {{#data.draft.bad_body}}aria-invalid="true"{{/data.draft.bad_body}}
+        aria-describedby="limit{{#data.draft.bad_body}} message{{/data.draft.bad_body}}">
+{{data.draft.body}}</textarea>
+      <small id="limit">Markdown · 64 KiB per note</small>
+    </div>
+    <section id="reading" aria-label="Markdown preview" hidden>
+      <small>Preview</small>
+      <div class="prose" id="preview" tabindex="0"></div>
+    </section>
+  </div>
+</form>
+<div id="formatter" hidden>{{{live.preview}}}</div>
+{{#assets.prefix}}<script defer src="{{#asset}}zev-live.js{{/asset}}"></script>
+<script type="module" src="{{#asset}}preview.js{{/asset}}"></script>
+<script type="module" src="{{#asset}}autosave.js{{/asset}}"></script>{{/assets.prefix}}

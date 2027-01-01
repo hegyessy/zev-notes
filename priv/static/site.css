@@ -119,7 +119,7 @@ main > ul > li:has(.tag) a:first-child { padding-bottom: .2rem; }
 }
 .save-line { align-items: baseline; gap: .25rem 1rem; }
 #save-status { flex: 1 1 10rem; text-align: right; }
-button:disabled, button[type="submit"][aria-disabled="true"] { cursor: default; opacity: .65; }
+button:disabled, button[aria-disabled="true"] { cursor: default; opacity: .65; }
 
 header.row > a { font-weight: 600; text-decoration: none; }
 header form { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
@@ -143,3 +143,17 @@ header form a::before { display: none; }
 .invite .row { margin: 1rem 0; }
 .invite label { margin: 0; }
 .invite select { background: var(--paper); color: var(--ink); border: 1px solid var(--rule); padding: .5rem; font: inherit; }
+
+#compare { border-block: 1px solid var(--rule); padding: 1rem 0; margin-top: 1rem; }
+#compare h2 { margin: 0; font: 600 1.05rem system-ui, sans-serif; }
+#compare p { font: 1rem/1.5 system-ui, sans-serif; }
+#saved-tags { display: block; }
+#saved-body {
+  margin: .75rem 0 0;
+  padding: 1rem;
+  max-height: 28vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  background: var(--rule);
+  font: 1rem/1.6 ui-monospace, monospace;
+}

@@ -14,6 +14,17 @@
     <small id="save-status" role="status"></small>
   </div>
   {{#data.draft.message}}<p id="message" role="alert">{{data.draft.message}}</p>{{/data.draft.message}}
+  <button hidden id="retry" type="button">Check for changes</button>
+  <section hidden id="compare" aria-labelledby="saved-heading">
+    <div class="row">
+      <h2 id="saved-heading" tabindex="-1">Saved version</h2>
+      <button id="resolve" type="button">Save my version</button>
+    </div>
+    <p>Combine the changes in your draft below. Saving your version replaces this entire saved note.</p>
+    <strong id="saved-title"></strong>
+    <small id="saved-tags"></small>
+    <pre id="saved-body" tabindex="0"></pre>
+  </section>
   <div class="metadata">
     <div>
       <label for="title">Title</label>

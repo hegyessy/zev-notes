@@ -1,10 +1,11 @@
 :root {
+  accent-color: currentColor;
   color-scheme: light dark;
-  --paper: light-dark(#fcfbf8, #1c1c1a);
-  --ink: light-dark(#272823, #efeee7);
-  --muted: light-dark(#65665f, #b0b1a8);
-  --rule: light-dark(#dfdfd8, #41413c);
-  --accent: light-dark(#176354, #92d2bc);
+  --paper: light-dark(#fafafa, #191919);
+  --ink: light-dark(#242424, #eeeeee);
+  --muted: light-dark(#626262, #b5b5b5);
+  --rule: light-dark(#dedede, #414141);
+  --accent: light-dark(#171717, #f4f4f4);
 }
 body {
   max-width: 40rem;

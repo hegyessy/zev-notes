@@ -1,6 +1,6 @@
 Turn the [first note](/docs/folio-first) into a notebook with three entries. You’ll be able to bookmark a note, reload it and return to the list, even with JavaScript disabled.
 
-Continue in `folio/` with the server stopped. The [chapter 2 checkpoint](https://github.com/hegyessy/zev-notes/tree/chapter-02) contains the finished files.
+Continue in `folio/` with the server stopped. The [chapter 2 checkpoint](https://github.com/hegyessy/zev-notes/tree/chapter-02.1) contains the finished files.
 
 ## Give each note an address {#routes}
 
@@ -28,7 +28,7 @@ Create the template for one note. Double braces escape the text. Save triple bra
 
 @snippet folio_note "priv/views/note.mustache"
 
-Replace the stylesheet. The notebook uses a single column. The title has room to wrap, while the date keeps its width. Preserving line breaks lets you read the two parts of the blue paint note as you wrote them.
+Replace the stylesheet. The notebook uses one column and a monochrome palette. The title has room to wrap, while the date keeps its width. Preserving line breaks lets you read the two parts of the blue paint note as you wrote them.
 
 @snippet folio_css "priv/static/site.css"
 

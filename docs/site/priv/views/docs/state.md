@@ -39,4 +39,4 @@ For [a Live search](/docs/live-components#slow-reads), let an obsolete read retu
 
 ## Go further {#next}
 
-Learn about [schema changes and backups](/docs/database-operations), [models](/docs/models) and [PostgreSQL](/docs/postgresql).
+Try [saving a notebook in SQLite](/docs/folio-storage). Learn about [schema changes and backups](/docs/database-operations), [models](/docs/models) and [PostgreSQL](/docs/postgresql).

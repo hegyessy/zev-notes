@@ -116,7 +116,31 @@ folio(Root, Journey, Env, Version) ->
     run(["bin/zev", "test"], App, Env),
     pins(App, Version),
     folio_writing(Root, App, Env),
-    ct:pal("Passed Folio chapters 1 to 3 from the displayed files.").
+    commands(Root, "folio_data", App, Env),
+    copy(Root, App, [{"folio_model", "src/folio_note.erl"},
+        {"folio_store", "src/folio_notes.erl"},
+        {"folio_storage_app", "src/folio.erl"},
+        {"folio_storage_tests", "test/folio_tests.erl"}]),
+    run(["bin/zev", "build"], App, Env),
+    run(["bin/zev", "test"], App, Env),
+    pins(App, Version),
+    commands(Root, "folio_setup", App, Env),
+    folio_writing(Root, App, Env),
+    folio_restart(App, Env),
+    ct:pal("Passed Folio chapters 1 to 4 from the displayed files.").
+
+folio_restart(App, Env) ->
+    Path = development_server(App, Env, "/", ~"Before the ferry", fun(_, Client, Base) ->
+        Form = zev_tool_http:get(Client, Base ++ "/new"),
+        Fields = (maps:from_list(zev_tool_html:fields(Form)))#{
+            ~"title" => ~"A bookmark", ~"body" => ~"Read this after restarting."},
+        {ok, {{_, 303, _}, Headers, _}} = zev_tool_http:post_form(Client, Base ++ "/new",
+            maps:to_list(Fields), [{"origin", Base}], []),
+        "/notes/" ++ _ = proplists:get_value("location", Headers)
+    end),
+    development_server(App, Env, "/", ~"A bookmark", fun(_, Client, Base) ->
+        contains(zev_tool_http:get(Client, Base ++ Path), ~"Read this after restarting.")
+    end).
 
 folio_writing(Root, App, Env) ->
     development_server(App, Env, "/", ~"New note", fun(_, _, Base) ->

@@ -1,8 +1,8 @@
 # Folio
 
-A Markdown notebook built one chapter at a time with [Ze’ev](https://github.com/hegyessy/zev). Chapter 6 adds tags and shareable searches. Its follow-up saves edits after a pause.
+A Markdown notebook built one chapter at a time with [Ze’ev](https://github.com/hegyessy/zev). Chapter 7 gives each writer a private notebook. Sign in to write, search or preview a note.
 
-Use sample text only. Anyone who can reach this local app can read and change every note. The database holds plain text. Keep it outside the public files and out of version control.
+Use sample text on a trusted computer. SQLite stores notes in plain text and browser history can include titles, URLs and searches. Anyone with access to the files or the operator terminal can read the database. This is a loopback tutorial with in-memory sessions and no sign-in throttling or password recovery. Keep it off public networks.
 
 ## Write a note
 
@@ -16,14 +16,22 @@ bin/zev test
 bin/zev db setup --offline
 bin/zev db status --offline
 bin/zev db seed --offline
+sh bin/writer owner
+sh bin/writer lee
 bin/zev server --port 4000 --no-reload
 ```
+
+Enter a different throwaway password twice for each writer when prompted. Use at least 15 characters and at most 1024 UTF-8 bytes. The writer command needs a POSIX shell and runs with the server stopped. Names start with a lowercase English letter and allow lowercase English letters, digits and underscores up to 24 characters. Names are permanent. The command refuses duplicates.
 
 The `--no-reload` flag keeps code edits from interrupting the exercise. Run database commands with the server stopped. Setup applies the schema to `data/folio.sqlite3` when `ZEV_DATABASE` is unset or empty. Skip the optional seed command for an empty notebook. Running it again restores missing samples and keeps any edits to existing ones. Normal startup never seeds the database.
 
 To choose another file, set `ZEV_DATABASE` to the same absolute path for every database command and server launch. Tests create and remove their own databases. Chapter 3's temporary edits must be copied out before stopping that version.
 
-Open [the notebook](http://127.0.0.1:4000/) and choose **New note**. Enter a title and a few lines, then choose **Save note**. Open the saved page in two tabs and choose **Edit** in both. Save in one tab first. The second save leaves the draft visible so you can copy it without overwriting the first edit.
+**Upgrading an existing notebook** — Stop the server and back up your database first. Use the same path, run build, test, setup and status above, then create the writers and start the server. Skip the seed step. All previous notes, including samples, belong to `owner`. Only the local operator can create that writer. Creating another writer first gives that person an empty notebook. Keep the backup for use with older code.
+
+Open [the notebook](http://127.0.0.1:4000/), sign in as `owner` and choose **New note**. Enter a title and a few lines, then choose **Save note**. Open the saved page in two tabs and choose **Edit** in both. Save in one tab first. The second save leaves the draft visible so you can copy it without overwriting the first edit.
+
+Open a separate browser profile and sign in as `lee`. Paste the saved address from `owner`. Expect “Page not found”. Try the same title in search. Only your own notes appear. Use **Sign out** to end this session. Sessions expire after 30 minutes of inactivity or eight hours total, and restarting the app ends all sessions. Close open tabs on a shared device. Signing out cannot erase text already displayed or cancel a request already running.
 
 Titles have a 120-character limit. The demo accepts up to 64 KiB of UTF-8 text per note body and rejects encoded requests larger than 1 MiB before rendering. Copy important drafts elsewhere. Type `q().` at the Erlang prompt to stop the server. Restart with the same server command and reopen your bookmark to see the saved version.
 
@@ -47,8 +55,6 @@ Add up to eight comma-separated tags when saving. Each tag can have up to 32 cha
 
 The newest ten notes by creation ID come first. **Older** and **Newer** keep the filters in the URL. Copy the URL to return to that view of the current notebook. Search terms and tags can appear in browser history and logs. On localhost a shared address only works against the same local notebook.
 
-When upgrading from chapter 5, stop the server and back up the database. Run the build, test, setup and status commands above using the same database path. The migration adds a table for tags. Existing notes start without tags. Their IDs stay the same, so old samples can change position when the list switches to creation order. Edits no longer move a note to the top. Skip seeding on an existing notebook.
-
 ## Work through the chapters
 
 For a particular checkpoint, clone the tag into a new folder. From your projects folder, run
@@ -59,7 +65,7 @@ cd folio-01
 git switch -c my-notes
 ```
 
-Use `chapter-02.1` and `folio-02` for the notebook index, `chapter-03` and `folio-03` for writing, `chapter-04` and `folio-04` for SQLite, `chapter-05` and `folio-05` for Markdown, `chapter-06` and `folio-06` for search, or `chapter-06.1` and `folio-idle` for autosave. The [chapter plan](https://github.com/hegyessy/zev/issues/111) tracks the app and its lessons.
+Use `chapter-02.1` and `folio-02` for the notebook index, `chapter-03` and `folio-03` for writing, `chapter-04` and `folio-04` for SQLite, `chapter-05` and `folio-05` for Markdown, `chapter-06` and `folio-06` for search, `chapter-06.1` and `folio-idle` for autosave, or `chapter-07` and `folio-private` for private notebooks. The [chapter plan](https://github.com/hegyessy/zev/issues/111) tracks the app and its lessons.
 
 The draft `tutorial` branch carries the Ze’ev documentation site. To preview it alongside the app, run these commands from the app directory in another terminal.
 

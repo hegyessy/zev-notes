@@ -76,7 +76,11 @@ if (button && status) {
         signal: controller.signal,
       });
       if (response.status === 403) {
-        pause('Save refused. Copy your draft and reopen the notebook.');
+        pause('Save refused. Copy your draft and sign in again.');
+        return;
+      }
+      if (response.status === 404) {
+        pause('Note unavailable. Copy your draft before reopening the notebook.');
         return;
       }
       const result = await response.json();

@@ -120,3 +120,10 @@ main > ul > li:has(.tag) a:first-child { padding-bottom: .2rem; }
 .save-line { align-items: baseline; gap: .25rem 1rem; }
 #save-status { flex: 1 1 10rem; text-align: right; }
 button:disabled, button[type="submit"][aria-disabled="true"] { cursor: default; opacity: .65; }
+
+header.row > a { font-weight: 600; text-decoration: none; }
+header form { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+header small { flex: 1; }
+header button { padding: .5rem 0; color: var(--ink); background: transparent; font-size: .9rem; }
+.login { max-width: 23rem; margin: 0 auto; }
+.login button { width: 100%; margin-top: 2rem; }

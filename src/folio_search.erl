@@ -1,5 +1,5 @@
 -module(folio_search).
--export([read/1, page/2]).
+-export([read/1, page/3]).
 
 -define(SIZE, 10).
 
@@ -41,10 +41,11 @@ cursor(Op, Id) when byte_size(Id) =< 19 ->
     end;
 cursor(_, _) -> invalid.
 
-page(View, #{q := Q, tag := Tag, position := Position} = Filters) ->
+page(View, Owner, #{q := Q, tag := Tag, position := Position} = Filters) ->
+    Scope = [{owner, eq, Owner}],
     Where = case Tag of
-        <<>> -> [];
-        _ -> [{tags, any, #{name => Tag}}]
+        <<>> -> Scope;
+        _ -> [{tags, any, #{name => Tag}} | Scope]
     end,
     Query = #{search => #{fields => [title, body], text => Q}, where => Where},
     {Order, Range} = case Position of

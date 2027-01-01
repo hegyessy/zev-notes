@@ -39,7 +39,7 @@ cd folio-01
 git switch -c my-notes
 ```
 
-Use `chapter-02` and `folio-02` for the notebook index, `chapter-03` and `folio-03` for writing, or `chapter-04` and `folio-04` for SQLite. The [chapter plan](https://github.com/hegyessy/zev/issues/111) tracks the app and its lessons.
+Use `chapter-02.1` and `folio-02` for the notebook index, `chapter-03` and `folio-03` for writing, or `chapter-04` and `folio-04` for SQLite. The [chapter plan](https://github.com/hegyessy/zev/issues/111) tracks the app and its lessons.
 
 The draft `tutorial` branch carries the Ze’ev documentation site. To preview it alongside the app, run these commands from the app directory in another terminal.
 

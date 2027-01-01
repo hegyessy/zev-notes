@@ -1,18 +1,21 @@
 -module(folio_tests).
 -include_lib("eunit/include/eunit.hrl").
 
-notebook_test() ->
+notebook_test() -> with_notebook(fun journey/1).
+search_test() -> with_notebook(fun search/1).
+
+with_notebook(Test) ->
     {ok, _} = application:ensure_all_started(zev_csrf),
     with_file(fun(File) ->
         with_store(File, fun(Store) ->
             ok = zev_store:migrate(Store),
             ok = zev_store:transaction(Store, fun folio_notes:seed/1)
         end),
-        Options = #{database => File, models => [folio_note]},
+        Options = #{database => File, models => [folio_note, folio_tag]},
         {ok, Pool} = zev_pool:start_link(folio_notes, fun() -> Options end),
         try
             ready(200),
-            zev_test:with_app(folio, #{request_log => false}, fun journey/1)
+            zev_test:with_app(folio, #{request_log => false}, Test)
         after gen_server:stop(Pool) end
     end).
 
@@ -31,7 +34,7 @@ with_file(Test) ->
     after ok = file:del_dir_r(Dir) end.
 
 with_store(File, Test) ->
-    {ok, Store} = zev_store:open(File, [folio_note]),
+    {ok, Store} = zev_store:open(File, [folio_note, folio_tag]),
     try Test(Store) after zev_store:close(Store) end.
 
 storage_test() ->
@@ -67,6 +70,8 @@ ferry(Store) ->
     Row.
 
 journey(C0) ->
+    {ok, #{notes := Samples}} = folio_notes:page(#{q => <<>>, tag => <<>>, position => first}),
+    ?assertEqual([S || #{slug := S} <- folio_samples:notes()], [S || #{slug := S} <- Samples]),
     {Index, C1} = zev_test:get(C0, ~"/"),
     contains(Index, ~"Lemons &amp; jasmine"),
     [begin
@@ -99,18 +104,28 @@ journey(C0) ->
     ?assertMatch(#{status := 422}, Large),
     {Null, _} = zev_test:submit(C4, New, Draft#{~"body" => <<0>>}),
     ?assertMatch(#{status := 422}, Null),
-    {Created, C5} = zev_test:submit(C4, New, Draft),
+    Tagged = Draft#{~"tags" => ~" Ink, Café, ink, A & B "},
+    {BadTags, _} = zev_test:submit(C4, New, Tagged#{~"tags" => binary:copy(~"a", 33)}),
+    ?assertMatch(#{status := 422}, BadTags),
+    contains(BadTags, ~"Night &amp; day"),
+    {Created, C5} = zev_test:submit(C4, New, Tagged),
     #{status := 303, headers := #{~"location" := Path}} = Created,
     {Read, C6} = zev_test:get(C5, Path),
     contains(Read, ~"Night &amp; day"),
+    contains(Read, ~"#a &amp; b"),
+    contains(Read, ~"#café"),
+    {TaggedIndex, _} = zev_test:get(C6, ~"/?tag=INK"),
+    contains(TaggedIndex, ~"Night &amp; day"),
     contains(Read, ~"&lt;/textarea&gt;\n雪"),
     EditPath = <<Path/binary, "/edit">>,
     DeletePath = <<Path/binary, "/delete">>,
     {Edit, C7} = form(C6, EditPath),
+    {Prefilled, _} = zev_test:get(C7, EditPath),
+    contains(Prefilled, ~"a &amp; b, café, ink"),
     {Delete, C8} = form(C7, DeletePath),
     {NoRevision, _} = zev_test:submit(C8, Edit, Draft#{~"revision" => <<>>}),
     ?assertMatch(#{status := 409}, NoRevision),
-    {Saved, C9} = zev_test:submit(C8, Edit, Draft#{~"title" => ~"Dawn"}),
+    {Saved, C9} = zev_test:submit(C8, Edit, Draft#{~"title" => ~"Dawn", ~"tags" => ~"morning"}),
     ?assertMatch(#{status := 303, headers := #{~"location" := Path}}, Saved),
     {Stale, C10} = zev_test:submit(C9, Edit, Draft),
     ?assertMatch(#{status := 409}, Stale),
@@ -119,6 +134,9 @@ journey(C0) ->
     ?assertMatch(#{status := 409}, Refused),
     {Current, C12} = zev_test:get(C11, Path),
     contains(Current, ~"<h1>Dawn</h1>"),
+    contains(Current, ~"#morning"),
+    {NoInk, _} = zev_test:get(C12, ~"/?tag=ink"),
+    contains(NoInk, ~"No notes match"),
     {Fresh, C13} = form(C12, DeletePath),
     {Removed, C14} = zev_test:submit(C13, Fresh, #{}),
     ?assertMatch(#{status := 303, headers := #{~"location" := ~"/"}}, Removed),
@@ -160,3 +178,38 @@ markdown_test() ->
     ?assertEqual({ok, ~"<p>2 * 3 and snake_case</p>"}, folio_markdown:render(~"2 * 3 and snake_case")),
     ?assertEqual(fallback, folio_markdown:render(binary:copy(~"a", 65537))),
     ?assertEqual(fallback, folio_markdown:render(<<(binary:copy(~"> ", 40))/binary, "a">>)).
+
+search(Client) ->
+    Text = ~"Tea & 50% + 雪",
+    Fields = #{title => ~"Same title", body => Text, tags => [~"ink", ~"a & b"], date => ~"Today"},
+    Add = fun() ->
+        {ok, #{slug := Slug}} = folio_notes:create(Fields),
+        Slug
+    end,
+    [Oldest | Rest] = [Add() || _ <- lists:seq(1, 11)],
+    Query = #{q => Text, tag => ~"ink", position => first},
+    {ok, #{notes := Rows, older := Older, newer := false}} = folio_notes:page(Query),
+    ?assertEqual(lists:reverse(Rest), [Slug || #{slug := Slug} <- Rows]),
+    {Page, _} = zev_test:get(Client, Older),
+    contains(Page, Oldest),
+    contains(Page, ~"Newer"),
+    {ok, Filters} = folio_search:read(#{request => #{query_string => binary:part(Older, 2, byte_size(Older)-2)}}),
+    {ok, #{notes := [#{slug := Oldest}], older := false, newer := Newer}} = folio_notes:page(Filters),
+    {Back, _} = zev_test:get(Client, Newer),
+    contains(Back, lists:last(Rest)),
+    ?assertEqual(nomatch, binary:match(zev_test:body(Back), Oldest)),
+    {ok, #{notes := []}} = folio_notes:page(Query#{tag => ~"in"}),
+    {ok, #{notes := []}} = folio_notes:page(Query#{q => ~"tea"}),
+    {ok, #{notes := [First | _]}} = folio_notes:page(Query#{q => ~"Same title"}),
+    #{slug := Slug, '__meta__' := #{revision := Rev}} = First,
+    unavailable = folio_notes:update(Slug, Rev, Fields#{tags => [null], title => ~"Rollback"}),
+    {ok, #{title := ~"Same title", tag_text := ~"a & b, ink"}} = folio_notes:find(Slug),
+    {Rejected, _} = zev_test:get(Client, ~"/?q=Tea%20%26%20coffee&tag=one,two"),
+    contains(Rejected, ~"Tea &amp; coffee"),
+    contains(Rejected, ~"one,two"),
+    contains(Rejected, ~"aria-invalid=\"true\""),
+    [begin
+        {Bad, _} = zev_test:get(Client, Path),
+        ?assertMatch(#{status := 400}, Bad)
+    end || Path <- [~"/?older=0", ~"/?newer=1&older=2", ~"/?q=a&q=b", ~"/?tag=one,two",
+                   ~"/?older=9223372036854775808", ~"/?q=%FF"]].

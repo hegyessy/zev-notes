@@ -25,8 +25,13 @@ database() ->
 children() -> [zev_pool:child_spec(folio_notes, folio_notes:options())].
 
 index(Ctx) ->
-    case folio_notes:all() of
-        {ok, Notes} -> zev:render(Ctx, ~"home", #{title => ~"Notebook", notes => Notes});
+    maybe
+        {ok, Filters} ?= folio_search:read(Ctx),
+        {ok, Page} ?= folio_notes:page(Filters),
+        zev:render(Ctx, ~"home", Page#{title => ~"Notebook"})
+    else
+        {error, Code, Values} -> zev:render(Ctx, Code, ~"home",
+            Values#{title => ~"Notebook", invalid => true, filtered => true});
         unavailable -> busy()
     end.
 
@@ -77,14 +82,17 @@ save(#{state := #{form := Form}, params := Params} = Ctx) ->
     Title = maps:get(~"title", Form, <<>>),
     Body = source(Form),
     Revision = maps:get(~"revision", Form, <<>>),
-    Draft = #{title => Title, body => Body, revision => Revision},
-    case {valid_title(Title), valid_body(Form, Body)} of
-        {false, _} ->
+    Text = maps:get(~"tags", Form, <<>>),
+    Draft = #{title => Title, body => Body, revision => Revision, tag_text => Text},
+    case {valid_title(Title), valid_body(Form, Body), folio_tag:parse(Text)} of
+        {false, _, _} ->
             editor(Ctx, 422, Draft#{bad_title => true, message => ~"Enter a title of 1 to 120 characters without line breaks or null characters."});
-        {_, false} ->
+        {_, false, _} ->
             editor(Ctx, 422, Draft#{bad_body => true, message => ~"Include a note body up to 64 KiB without null characters."});
-        {true, true} ->
-            Fields = #{title => string:trim(Title), body => Body, date => today()},
+        {_, _, invalid} ->
+            editor(Ctx, 422, Draft#{bad_tags => true, message => ~"Use up to 8 tags of 32 characters each."});
+        {true, true, {ok, Tags}} ->
+            Fields = #{title => string:trim(Title), body => Body, date => today(), tags => Tags},
             Result = case Params of
                 #{~"slug" := Slug} -> folio_notes:update(Slug, Revision, Fields);
                 _ -> folio_notes:create(Fields)

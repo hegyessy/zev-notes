@@ -86,3 +86,5 @@ Run `bin/zev server --port 4000 --no-reload`.
 4. Sign back in as `owner`. The last saved version should still be there. Sign out, close the tabs and stop the server with `q().`.
 
 Sessions end after 30 minutes of inactivity, eight hours in total or a server restart. Signing out ends this session. It cannot erase an open tab, browser history or work already sent to the server. This local exercise keeps notes in plain text and has no sign-in rate limit. Use sample text and keep the server on your own computer.
+
+Continue with [Preview a draft with Live](/docs/folio-live).

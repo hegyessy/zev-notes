@@ -46,5 +46,7 @@
     </section>
   </div>
 </form>
-{{#assets.prefix}}<script type="module" src="{{#asset}}preview.js{{/asset}}"></script>
+<div id="formatter" hidden>{{{live}}}</div>
+{{#assets.prefix}}<script defer src="{{#asset}}zev-live.js{{/asset}}"></script>
+<script type="module" src="{{#asset}}preview.js{{/asset}}"></script>
 <script type="module" src="{{#asset}}autosave.js{{/asset}}"></script>{{/assets.prefix}}

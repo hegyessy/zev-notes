@@ -7,21 +7,28 @@ routes() ->
         {get, ~"/login", fun folio_auth:login/1},
         {post, ~"/login", fun folio_auth:sign_in/1}
     ]) ++
-    zev_web:group([zev:browser(), fun folio_auth:require/2], [
+    private_routes().
+
+private_routes() ->
+    Private = [zev:browser(), fun folio_auth:require/2],
+    zev_web:group(Private, [
         {post, ~"/logout", fun folio_auth:sign_out/1},
         {get, ~"/", fun index/1},
         {get, ~"/notes/:slug", fun show/1},
-        {get, ~"/new", fun new/1},
-        {post, ~"/new", fun save/1},
         {post, ~"/preview", fun preview/1},
-        {get, ~"/notes/:slug/edit", fun edit/1},
-        {post, ~"/notes/:slug/edit", fun save/1},
         {get, ~"/notes/:slug/delete", fun confirm/1},
         {post, ~"/notes/:slug/delete", fun delete/1}
+    ]) ++
+    zev_web:group(Private ++ [zev_live:components(folio_preview)], [
+        {get, ~"/new", fun new/1},
+        {post, ~"/new", fun save/1},
+        {get, ~"/notes/:slug/edit", fun edit/1},
+        {post, ~"/notes/:slug/edit", fun save/1}
     ]).
 
 config() ->
-    #{views => #{layout => ~"layouts/site"}, error_handler => #{404 => ~"404"},
+    #{static => #{include => [fun zev_live:assets/0]},
+      views => #{layout => ~"layouts/site"}, error_handler => #{404 => ~"404"},
       sessions => #{store => memory, origin => development,
                     memory => #{idle_timeout_ms => 1800000, absolute_timeout_ms => 28800000},
                     form => #{max_bytes => 1048576}}}.

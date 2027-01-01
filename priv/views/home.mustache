@@ -1,32 +1,37 @@
+<div class="people">
+  {{^state.owned}}<small>{{state.book}}’s notebook · {{#state.editable}}Editor{{/state.editable}}{{^state.editable}}Reader{{/state.editable}}</small>{{/state.owned}}
+  {{{live.people}}}
+</div>
 <div class="row">
   <h1>{{data.title}}</h1>
-  <a href="/new">New note</a>
+  {{#state.editable}}<a href="{{state.base}}/new">New note</a>{{/state.editable}}
 </div>
-<form class="filters" role="search" action="/" method="get">
+<form class="filters" role="search" action="{{state.base}}/" method="get">
   <label>Search<input type="search" name="q" {{#data.bad_query}}aria-invalid="true" aria-describedby="problem"{{/data.bad_query}} value="{{data.q}}" placeholder="Title or text"></label>
   <label>Tag<input name="tag" {{#data.bad_tag}}aria-invalid="true" aria-describedby="problem"{{/data.bad_tag}} value="{{data.tag}}" placeholder="Any tag"></label>
   <button type="submit">Find</button>
 </form>
 <div class="row hint">
   <small>Case-sensitive text · Newest added first</small>
-  {{#data.filtered}}<a href="/">Clear filters</a>{{/data.filtered}}
+  {{#data.filtered}}<a href="{{state.base}}/">Clear filters</a>{{/data.filtered}}
 </div>
 {{#data.invalid}}<p role="alert" id="problem">Use up to 120 search characters and one tag of up to 32 characters, or clear the filters to reset the page.</p>{{/data.invalid}}
 {{^data.invalid}}
 <ul role="list">
   {{#data.notes}}
   <li>
-    <a href="/notes/{{slug}}"><span>{{title}}</span><small>{{date}}</small></a>
-    {{#tags}}<a class="tag" href="{{url}}">#{{name}}</a>{{/tags}}
+    <a href="{{state.base}}/notes/{{slug}}"><span>{{title}}</span><small>{{date}}</small></a>
+    {{#tags}}<a class="tag" href="{{state.base}}{{url}}">#{{name}}</a>{{/tags}}
   </li>
   {{/data.notes}}
 </ul>
 {{^data.notes}}
   {{#data.filtered}}<p>No notes match this page. Try another search or clear the filters.</p>{{/data.filtered}}
-  {{^data.filtered}}<p>Your notebook is empty.</p>{{/data.filtered}}
+  {{^data.filtered}}<p>{{#state.owned}}Your{{/state.owned}}{{^state.owned}}This{{/state.owned}} notebook is empty.</p>{{/data.filtered}}
 {{/data.notes}}
 <nav class="row" aria-label="Notebook pages">
-  {{#data.newer}}<a href="{{data.newer}}">← Newer</a>{{/data.newer}}
-  {{#data.older}}<a class="older" href="{{data.older}}">Older →</a>{{/data.older}}
+  {{#data.newer}}<a href="{{state.base}}{{data.newer}}">← Newer</a>{{/data.newer}}
+  {{#data.older}}<a class="older" href="{{state.base}}{{data.older}}">Older →</a>{{/data.older}}
 </nav>
 {{/data.invalid}}
+{{#assets.prefix}}<script defer src="{{#asset}}zev-live.js{{/asset}}"></script>{{/assets.prefix}}

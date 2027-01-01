@@ -127,3 +127,19 @@ header small { flex: 1; }
 header button { padding: .5rem 0; color: var(--ink); background: transparent; font-size: .9rem; }
 .login { max-width: 23rem; margin: 0 auto; }
 .login button { width: 100%; margin-top: 2rem; }
+
+header form a { font-size: .9rem; }
+header form a::before { display: none; }
+.people:has([data-zev-state="ended"]) > small { display: none; }
+.people:not([hidden]) { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.people [data-zev-status] { font: .875rem/1.5 system-ui, sans-serif; color: var(--muted); }
+.people [data-zev-state="connected"] [data-zev-status] { display: none; }
+.sharing h2 { font-weight: 400; font-size: 1.6rem; margin: 2rem 0 .5rem; }
+.sharing > .row { border-bottom: 1px solid var(--rule); padding: .75rem 0; }
+.sharing span { flex: 1 1 10rem; font: 1rem/1.5 system-ui, sans-serif; }
+.sharing > .row button { background: none; color: inherit; padding: .5rem 0; font-size: .925rem; }
+.sharing > .row button:hover { text-decoration: underline; }
+.invite { margin-top: 2rem; }
+.invite .row { margin: 1rem 0; }
+.invite label { margin: 0; }
+.invite select { background: var(--paper); color: var(--ink); border: 1px solid var(--rule); padding: .5rem; font: inherit; }

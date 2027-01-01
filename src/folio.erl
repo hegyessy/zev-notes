@@ -13,18 +13,31 @@ private_routes() ->
     Private = [zev:browser(), fun folio_auth:require/2],
     zev_web:group(Private, [
         {post, ~"/logout", fun folio_auth:sign_out/1},
-        {get, ~"/", fun index/1},
-        {get, ~"/notes/:slug", fun show/1},
-        {post, ~"/preview", fun preview/1},
-        {get, ~"/notes/:slug/delete", fun confirm/1},
-        {post, ~"/notes/:slug/delete", fun delete/1}
-    ]) ++
-    zev_web:group(Private ++ [zev_live:components(folio_preview)], [
-        {get, ~"/new", fun new/1},
-        {post, ~"/new", fun save/1},
-        {get, ~"/notes/:slug/edit", fun edit/1},
-        {post, ~"/notes/:slug/edit", fun save/1}
-    ]).
+        {get, ~"/sharing", fun folio_share:page/1},
+        {post, ~"/sharing", fun folio_share:submit/1}
+    ] ++ notebook(<<>>) ++ notebook(~"/books/:book")).
+
+notebook(Base) ->
+    People = #{~"people" => #{module => folio_people, authorize => fun folio_access:current/1}},
+    Both = People#{~"preview" => #{module => folio_preview, authorize => fun folio_access:current/1}},
+    Read = [folio_access:require(read)],
+    Edit = [folio_access:require(edit)],
+    Delete = [folio_access:require(delete)],
+    Routes = zev_live:components(People, [
+        {get, ~"/", Read, fun index/1},
+        {get, ~"/notes/:slug", Read, fun show/1}
+    ]) ++ zev_live:components(Both, [
+        {get, ~"/new", Edit, fun new/1},
+        {post, ~"/new", Edit, fun save/1},
+        {get, ~"/notes/:slug/edit", Edit, fun edit/1},
+        {post, ~"/notes/:slug/edit", Edit, fun save/1}
+    ]) ++ [
+        {post, ~"/preview", Edit, fun preview/1},
+        {get, ~"/notes/:slug/delete", Delete, fun confirm/1},
+        {post, ~"/notes/:slug/delete", Delete, fun delete/1}
+    ],
+    [{Method, <<Base/binary, Path/binary>>, Checks, Handler}
+     || {Method, Path, Checks, Handler} <- Routes].
 
 config() ->
     #{static => #{include => [fun zev_live:assets/0]},
@@ -36,18 +49,22 @@ config() ->
 database() ->
     {zev_store, (folio_notes:options())#{seed => fun folio_notes:seed/1}}.
 
-children() -> [zev_pool:child_spec(folio_notes, folio_notes:options())].
+children() ->
+    [zev_pool:child_spec(folio_notes, folio_notes:options()),
+     #{id => folio_room, start => {folio_room, start_link, []}}].
 
-writer(#{state := #{writer := Name}}) -> Name.
+scope(#{state := #{scope := Scope}}) -> Scope.
+path(#{state := #{base := Base}}, Suffix) -> <<Base/binary, Suffix/binary>>.
 
 index(Ctx) ->
     maybe
         {ok, Filters} ?= folio_search:read(Ctx),
-        {ok, Page} ?= folio_notes:page(writer(Ctx), Filters),
+        {ok, Page} ?= folio_notes:page(scope(Ctx), Filters),
         zev:render(Ctx, ~"home", Page#{title => ~"Notebook"})
     else
         {error, Code, Values} -> zev:render(Ctx, Code, ~"home",
             Values#{title => ~"Notebook", invalid => true, filtered => true});
+        not_found -> missing(Ctx);
         unavailable -> busy()
     end.
 
@@ -56,7 +73,7 @@ edit(Ctx) -> display(Ctx, ~"editor").
 confirm(Ctx) -> display(Ctx, ~"delete").
 
 display(Ctx, Template) ->
-    case folio_notes:find(writer(Ctx), zev_http:param(~"slug", Ctx)) of
+    case folio_notes:find(scope(Ctx), zev_http:param(~"slug", Ctx)) of
         {ok, Note} when Template =:= ~"editor" -> editor(Ctx, 200, Note);
         {ok, #{title := Name} = Note} when Template =:= ~"delete" ->
             zev:render(Ctx, Template, Note#{title => <<"Delete “"/utf8, Name/binary, "”?"/utf8>>});
@@ -97,10 +114,10 @@ editor(#{state := #{form := #{~"autosave" := ~"yes"}}}, Status, #{message := Mes
     receipt(Status, #{message => Message, field => Field});
 editor(#{params := Params} = Ctx, Status, Draft) ->
     {Action, Heading} = case Params of
-        #{~"slug" := _} -> {zev_router:path(~"/notes/:slug/edit", Params), ~"Edit note"};
+        #{~"slug" := _} -> {zev_router:path(~"/notes/:slug/edit", maps:with([~"slug"], Params)), ~"Edit note"};
         _ -> {~"/new", ~"New note"}
     end,
-    zev:render(Ctx, Status, ~"editor", #{title => Heading, action => Action, draft => Draft}).
+    zev:render(Ctx, Status, ~"editor", #{title => Heading, action => path(Ctx, Action), draft => Draft}).
 
 save(#{state := #{form := Form}, params := Params} = Ctx) ->
     Title = maps:get(~"title", Form, <<>>),
@@ -118,8 +135,8 @@ save(#{state := #{form := Form}, params := Params} = Ctx) ->
         {true, true, {ok, Tags}} ->
             Fields = #{title => string:trim(Title), body => Body, date => today(), tags => Tags},
             Result = case Params of
-                #{~"slug" := Slug} -> folio_notes:update(writer(Ctx), Slug, Revision, Fields);
-                _ -> folio_notes:create(writer(Ctx), Fields)
+                #{~"slug" := Slug} -> folio_notes:update(scope(Ctx), Slug, Revision, Fields);
+                _ -> folio_notes:create(scope(Ctx), Fields)
             end,
             saved(Ctx, Draft, Result)
     end.
@@ -139,8 +156,8 @@ receipt(Status, Data) ->
 
 saved(#{state := #{form := #{~"autosave" := ~"yes"}}}, _, {ok, Row}) ->
     receipt(200, maps:with([slug, revision], Row));
-saved(_, _, {ok, #{slug := Slug}}) ->
-    zev_http:redirect(<<"/notes/", Slug/binary>>);
+saved(Ctx, _, {ok, #{slug := Slug}}) ->
+    zev_http:redirect(path(Ctx, <<"/notes/", Slug/binary>>));
 saved(Ctx, Draft, not_found) ->
     editor(Ctx, 404, Draft#{blocked => true,
         message => ~"Note unavailable. Copy this draft before reopening the notebook."});
@@ -152,8 +169,8 @@ saved(Ctx, Draft, unavailable) ->
 
 delete(#{state := #{form := Form}} = Ctx) ->
     Slug = zev_http:param(~"slug", Ctx),
-    case folio_notes:delete(writer(Ctx), Slug, maps:get(~"revision", Form, <<>>)) of
-        ok -> zev_http:redirect(~"/");
+    case folio_notes:delete(scope(Ctx), Slug, maps:get(~"revision", Form, <<>>)) of
+        ok -> zev_http:redirect(path(Ctx, ~"/"));
         not_found -> missing(Ctx);
         conflict -> zev:render(Ctx, 409, ~"delete", #{title => ~"Note changed", blocked => true});
         unavailable -> busy()

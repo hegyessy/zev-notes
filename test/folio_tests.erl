@@ -16,7 +16,7 @@ with_writers(Test) ->
             {ok, _} = folio_writer:create(Store, ~"lee", password(~"lee")),
             ok = zev_store:transaction(Store, fun folio_notes:seed/1)
         end),
-        Options = #{database => File, models => [folio_note, folio_tag, folio_writer]},
+        Options = #{database => File, models => [folio_note, folio_tag, folio_writer, folio_share]},
         {ok, Pool} = zev_pool:start_link(folio_notes, fun() -> Options end),
         try
             ready(200),
@@ -41,7 +41,7 @@ with_file(Test) ->
     after ok = file:del_dir_r(Dir) end.
 
 with_store(File, Test) ->
-    {ok, Store} = zev_store:open(File, [folio_note, folio_tag, folio_writer]),
+    {ok, Store} = zev_store:open(File, [folio_note, folio_tag, folio_writer, folio_share]),
     try Test(Store) after zev_store:close(Store) end.
 
 storage_test() ->
@@ -77,7 +77,7 @@ ferry(Store) ->
     Row.
 
 journey(C0) ->
-    {ok, #{notes := Samples}} = folio_notes:page(~"owner", #{q => <<>>, tag => <<>>, position => first}),
+    {ok, #{notes := Samples}} = folio_notes:page({~"owner", ~"owner"}, #{q => <<>>, tag => <<>>, position => first}),
     ?assertEqual([S || #{slug := S} <- folio_samples:notes()], [S || #{slug := S} <- Samples]),
     {Index, C1} = zev_test:get(C0, ~"/"),
     contains(Index, ~"Lemons &amp; jasmine"),
@@ -194,27 +194,27 @@ search(Client) ->
     Text = ~"Tea & 50% + 雪",
     Fields = #{title => ~"Same title", body => Text, tags => [~"ink", ~"a & b"], date => ~"Today"},
     Add = fun() ->
-        {ok, #{slug := Slug}} = folio_notes:create(~"owner", Fields),
+        {ok, #{slug := Slug}} = folio_notes:create({~"owner", ~"owner"}, Fields),
         Slug
     end,
     [Oldest | Rest] = [Add() || _ <- lists:seq(1, 11)],
     Query = #{q => Text, tag => ~"ink", position => first},
-    {ok, #{notes := Rows, older := Older, newer := false}} = folio_notes:page(~"owner", Query),
+    {ok, #{notes := Rows, older := Older, newer := false}} = folio_notes:page({~"owner", ~"owner"}, Query),
     ?assertEqual(lists:reverse(Rest), [Slug || #{slug := Slug} <- Rows]),
     {Page, _} = zev_test:get(Client, Older),
     contains(Page, Oldest),
     contains(Page, ~"Newer"),
     {ok, Filters} = folio_search:read(#{request => #{query_string => binary:part(Older, 2, byte_size(Older)-2)}}),
-    {ok, #{notes := [#{slug := Oldest}], older := false, newer := Newer}} = folio_notes:page(~"owner", Filters),
+    {ok, #{notes := [#{slug := Oldest}], older := false, newer := Newer}} = folio_notes:page({~"owner", ~"owner"}, Filters),
     {Back, _} = zev_test:get(Client, Newer),
     contains(Back, lists:last(Rest)),
     ?assertEqual(nomatch, binary:match(zev_test:body(Back), Oldest)),
-    {ok, #{notes := []}} = folio_notes:page(~"owner", Query#{tag => ~"in"}),
-    {ok, #{notes := []}} = folio_notes:page(~"owner", Query#{q => ~"tea"}),
-    {ok, #{notes := [First | _]}} = folio_notes:page(~"owner", Query#{q => ~"Same title"}),
+    {ok, #{notes := []}} = folio_notes:page({~"owner", ~"owner"}, Query#{tag => ~"in"}),
+    {ok, #{notes := []}} = folio_notes:page({~"owner", ~"owner"}, Query#{q => ~"tea"}),
+    {ok, #{notes := [First | _]}} = folio_notes:page({~"owner", ~"owner"}, Query#{q => ~"Same title"}),
     #{slug := Slug, '__meta__' := #{revision := Rev}} = First,
-    unavailable = folio_notes:update(~"owner", Slug, Rev, Fields#{tags => [null], title => ~"Rollback"}),
-    {ok, #{title := ~"Same title", tag_text := ~"a & b, ink"}} = folio_notes:find(~"owner", Slug),
+    unavailable = folio_notes:update({~"owner", ~"owner"}, Slug, Rev, Fields#{tags => [null], title => ~"Rollback"}),
+    {ok, #{title := ~"Same title", tag_text := ~"a & b, ink"}} = folio_notes:find({~"owner", ~"owner"}, Slug),
     {Rejected, _} = zev_test:get(Client, ~"/?q=Tea%20%26%20coffee&tag=one,two"),
     contains(Rejected, ~"Tea &amp; coffee"),
     contains(Rejected, ~"one,two"),
@@ -247,7 +247,7 @@ autosave_test() ->
         {Stale, _} = zev_test:submit(C4, Edit, Draft#{~"revision" => Rev}),
         ?assertMatch(#{status := 409}, Stale),
         ?assertMatch(#{~"message" := _}, json:decode(zev_test:body(Stale))),
-        ?assertMatch({ok, #{body := ~"Two", tag_text := ~"ferry"}}, folio_notes:find(~"owner", Slug))
+        ?assertMatch({ok, #{body := ~"Two", tag_text := ~"ferry"}}, folio_notes:find({~"owner", ~"owner"}, Slug))
     end).
 
 unconfirmed_test() ->
@@ -305,8 +305,8 @@ privacy() ->
         {Made, _} = zev_test:submit(Lee, New, Draft),
         #{~"slug" := Slug} = json:decode(zev_test:body(Made)),
         Path = <<"/notes/", Slug/binary>>,
-        {ok, Before} = folio_notes:find(~"lee", Slug),
-        ?assertEqual(not_found, folio_notes:find(~"owner", Slug)),
+        {ok, Before} = folio_notes:find({~"lee", ~"lee"}, Slug),
+        ?assertEqual(not_found, folio_notes:find({~"owner", ~"owner"}, Slug)),
         {OwnForm, _} = form(Owner, ~"/new"),
         [begin
             {Hidden, _} = zev_test:get(Owner, Url),
@@ -316,7 +316,7 @@ privacy() ->
             {Refused, _} = zev_test:submit(Owner, Forged, Draft#{~"title" => ~"Changed"}),
             ?assertMatch(#{status := 404}, Refused)
         end || Url <- [<<Path/binary, "/edit">>, <<Path/binary, "/delete">>]],
-        ?assertEqual({ok, Before}, folio_notes:find(~"lee", Slug)),
+        ?assertEqual({ok, Before}, folio_notes:find({~"lee", ~"lee"}, Slug)),
         {Hidden, _} = zev_test:get(Owner, Path),
         ?assertMatch(#{status := 404}, Hidden),
         [begin
@@ -335,7 +335,7 @@ privacy() ->
         signed_out(Lee, Path),
         {Stale, _} = zev_test:submit(Lee, New, Draft),
         ?assertMatch(#{status := 403}, Stale),
-        ?assertEqual({ok, Before}, folio_notes:find(~"lee", Slug)),
+        ?assertEqual({ok, Before}, folio_notes:find({~"lee", ~"lee"}, Slug)),
         {Still, _} = zev_test:get(Owner, ~"/notes/ferry"),
         contains(Still, ~"Before the ferry")
     end).
@@ -348,12 +348,12 @@ expiry() ->
         zev_test:with_app(folio, #{sessions => Sessions}, fun(Client) ->
             Owner = login(Client, ~"owner"),
             {Form, _} = form(Owner, ~"/notes/ferry/delete"),
-            {ok, Before} = folio_notes:find(~"owner", ~"ferry"),
+            {ok, Before} = folio_notes:find({~"owner", ~"owner"}, ~"ferry"),
             timer:sleep(2650),
             signed_out(Owner, ~"/notes/ferry"),
             {Expired, _} = zev_test:submit(Owner, Form, #{}),
             ?assertMatch(#{status := 403}, Expired),
-            ?assertEqual({ok, Before}, folio_notes:find(~"owner", ~"ferry"))
+            ?assertEqual({ok, Before}, folio_notes:find({~"owner", ~"owner"}, ~"ferry"))
         end)
     end).
 
@@ -383,3 +383,68 @@ preview_test() ->
     [ ?assertEqual({ok, Result}, folio_preview:handle_event(~"preview", Bad, Result)) ||
         Bad <- [Fields#{~"ticket" => ~"<"}, Fields#{~"body" => [~"x", ~"y"]},
                 Fields#{~"body" => binary:copy(~"x", 65537)}] ].
+
+sharing_test_() -> {timeout, 15, fun sharing/0}.
+
+sharing() ->
+    with_writers(fun(Guest) ->
+        Book = ~"owner",
+        Lee = ~"lee",
+        Scope = {Lee, Book},
+        Owner = login(Guest, Book),
+        Member = login(Guest, Lee),
+        {New, _} = form(Member, ~"/new"),
+        Invite = #{~"action" => ~"invite", ~"role" => ~"reader", ~"peer" => Lee},
+        ?assertEqual(invalid, act(Book, Invite#{~"role" => ~"owner"})),
+        ?assertEqual(invalid, act(Book, Invite#{~"peer" => Book})),
+        {ok, Pending} = act(Book, Invite),
+        Accept = action(Pending, ~"accept", Book),
+        ?assertEqual(not_found, folio_notes:find(Scope, ~"ferry")),
+        ?assertEqual(invalid, act(Book, Accept)),
+        ?assertEqual(stale, act(Lee, action(Pending, ~"editor", Book))),
+        {ok, Expired} = zev_pool:run(folio_notes, fun(Store) ->
+            zev_store:update(Store, Pending, #{expires => erlang:system_time(second) - 1})
+        end),
+        ?assertEqual(stale, act(Lee, action(Expired, ~"accept", Book))),
+        {ok, Renewed} = act(Book, Invite),
+        ?assertEqual(stale, act(Lee, Accept)),
+        {ok, Active} = act(Lee, action(Renewed, ~"accept", Book)),
+        ?assertEqual(stale, act(Lee, action(Active, ~"accept", Book))),
+        {ok, #{revision := Rev} = Original} = folio_notes:find(Scope, ~"ferry"),
+        Data = #{title => ~"Late edits", body => ~"Late", tags => [~"late"], date => ~"Today"},
+        ?assertEqual(not_found, folio_notes:create(Scope, Data)),
+        ?assertEqual(not_found, folio_notes:update(Scope, ~"ferry", Rev, Data)),
+        ?assertEqual(not_found, folio_notes:delete(Scope, ~"ferry", Rev)),
+        EditPath = ~"/books/owner/notes/ferry/edit",
+        Forged = New#{action => EditPath},
+        Fields = #{~"revision" => Rev, ~"title" => ~"Late", ~"body" => ~"Late"},
+        {ReadOnly, _} = zev_test:submit(Member, Forged, Fields),
+        ?assertMatch(#{status := 404}, ReadOnly),
+        {ok, Editor} = act(Book, action(Active, ~"editor", Lee)),
+        ?assertEqual(stale, act(Book, action(Active, ~"revoke", Lee))),
+        ?assertEqual(not_found, folio_notes:delete(Scope, ~"ferry", Rev)),
+        {Edit, _} = form(Member, EditPath),
+        {Saved, _} = zev_test:submit(Member, Edit, Fields),
+        ?assertMatch(#{status := 303, headers := #{~"location" := ~"/books/owner/notes/ferry"}}, Saved),
+        {ok, #{revision := V} = Updated} = folio_notes:find(Scope, ~"ferry"),
+        ?assertNotEqual(Original, Updated),
+        ok = act(Book, action(Editor, ~"revoke", Lee)),
+        ?assertEqual(not_found, folio_notes:update(Scope, ~"ferry", V, Data)),
+        {Revoked, _} = zev_test:submit(Member, Edit, Fields#{~"revision" => V}),
+        ?assertMatch(#{status := 404}, Revoked),
+        ?assertEqual(not_found, folio_notes:find(Scope, ~"ferry")),
+        ?assertEqual({ok, Updated}, folio_notes:find({Book, Book}, ~"ferry")),
+        {Visible, _} = zev_test:get(Owner, ~"/notes/ferry"),
+        contains(Visible, ~"Late"),
+        {ok, Again} = act(Book, Invite),
+        ok = act(Lee, action(Again, ~"leave", Book)),
+        ?assertEqual(stale, act(Lee, action(Again, ~"accept", Book)))
+    end).
+
+act(Name, Form) ->
+    zev_pool:run(folio_notes, fun(Store) ->
+        zev_store:transaction(Store, fun(Tx) -> folio_share:change(Tx, Name, Form) end)
+    end).
+
+action(#{'__meta__' := #{revision := Rev}}, Action, Peer) ->
+    #{~"action" => Action, ~"peer" => Peer, ~"revision" => Rev}.

@@ -1,6 +1,6 @@
 # Folio
 
-A Markdown notebook built one chapter at a time with [Ze’ev](https://github.com/hegyessy/zev). Chapter 8 adds a Live preview beside the private editor. Sign in to write, search or preview a note.
+A Markdown notebook built one chapter at a time with [Ze’ev](https://github.com/hegyessy/zev). Chapter 9 lets you invite another local writer and see who has the notebook open.
 
 Use sample text on a trusted computer. SQLite stores notes in plain text and browser history can include titles, URLs and searches. Anyone with access to the files or the operator terminal can read the database. This is a loopback tutorial with in-memory sessions and no sign-in throttling or password recovery. Keep it off public networks.
 
@@ -27,7 +27,7 @@ The `--no-reload` flag keeps code edits from interrupting the exercise. Run data
 
 To choose another file, set `ZEV_DATABASE` to the same absolute path for every database command and server launch. Tests create and remove their own databases. Chapter 3's temporary edits must be copied out before stopping that version.
 
-**Upgrading an existing notebook** — Stop the server and back up your database first. Use the same path, run build, test, setup and status above, then create the writers and start the server. Skip the seed step. All previous notes, including samples, belong to `owner`. Only the local operator can create that writer. Creating another writer first gives that person an empty notebook. Keep the backup for use with older code.
+**Upgrading an existing notebook** — Stop the server and back up your database first. Use the same path, run build, test, setup and status above, then create only missing writers and start the server. Skip the seed step. Upgrading from chapter 8 adds a memberships table. Notes from before chapter 7, including samples, belong to `owner`. Only the local operator can create that writer. Creating another writer first gives that person an empty notebook. Keep the backup for use with older code.
 
 Open [the notebook](http://127.0.0.1:4000/), sign in as `owner` and choose **New note**. Enter a title and a few lines, then choose **Save note**. Open the saved page in two tabs and choose **Edit** in both. Save in one tab first. The second save leaves the draft visible so you can copy it without overwriting the first edit.
 
@@ -36,6 +36,14 @@ Open a separate browser profile and sign in as `lee`. Paste the saved address fr
 Titles have a 120-character limit. The demo accepts up to 64 KiB of UTF-8 text per note body and rejects encoded requests larger than 1 MiB before rendering. Copy important drafts elsewhere. Type `q().` at the Erlang prompt to stop the server. Restart with the same server command and reopen your bookmark to see the saved version.
 
 The project CLI and libraries come from Ze’ev 0.15.0. Leave `rebar.lock` in place to use the tested versions.
+
+## Share a notebook
+
+As `owner`, open **Sharing** in another tab. Invite `lee` as a reader. In a separate browser profile, sign in as `lee`, open **Sharing**, accept and follow **owner’s notebook**. The invitation expires after 24 hours. After acceptance, access lasts until the writer leaves or the owner revokes it. Sharing covers the whole notebook, including future notes.
+
+Readers can browse and search. Editors can also create and update notes. Only the owner can delete notes or manage access. Change roles under **Sharing**. Copy any draft before reloading an open editor when access changes. A role change cannot erase content already displayed.
+
+**Here now** counts each name once across connected notebook, note and editor tabs on this server. It needs JavaScript. Closing the last tab removes the name when the server detects the disconnect. People see who else is present, while drafts stay in their own editors.
 
 ## Save after a pause
 
@@ -65,7 +73,7 @@ cd folio-01
 git switch -c my-notes
 ```
 
-Use `chapter-02.1` and `folio-02` for the notebook index, `chapter-03` and `folio-03` for writing, `chapter-04` and `folio-04` for SQLite, `chapter-05` and `folio-05` for Markdown, `chapter-06` and `folio-06` for search, `chapter-06.1` and `folio-idle` for autosave, `chapter-07` and `folio-private` for private notebooks, or `chapter-08` and `folio-live` for Live preview. The [chapter plan](https://github.com/hegyessy/zev/issues/111) tracks the app and its lessons.
+Use `chapter-02.1` and `folio-02` for the notebook index, `chapter-03` and `folio-03` for writing, `chapter-04` and `folio-04` for SQLite, `chapter-05` and `folio-05` for Markdown, `chapter-06` and `folio-06` for search, `chapter-06.1` and `folio-idle` for autosave, `chapter-07` and `folio-private` for private notebooks, `chapter-08` and `folio-live` for Live preview, or `chapter-09` and `folio-sharing` for shared notebooks. The [chapter plan](https://github.com/hegyessy/zev/issues/111) tracks the app and its lessons.
 
 The draft `tutorial` branch carries the Ze’ev documentation site. To preview it alongside the app, run these commands from the app directory in another terminal.
 

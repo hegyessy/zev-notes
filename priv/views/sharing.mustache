@@ -1,0 +1,49 @@
+<a class="back" href="/">← My notebook</a>
+<h1>Sharing</h1>
+{{#data.message}}
+<p role="alert">{{data.message}}</p>
+<a href="/sharing">Review sharing</a>
+{{/data.message}}
+{{^data.message}}
+<section class="sharing">
+  <h2>Shared with me</h2>
+  {{^data.incoming}}<small>No shared notebooks or invitations.</small>{{/data.incoming}}
+  {{#data.incoming}}
+  <form class="row" method="post" action="/sharing">
+    <input type="hidden" name="csrf" value="{{state.csrf}}">
+    <input type="hidden" name="peer" value="{{book}}">
+    <input type="hidden" name="revision" value="{{revision}}">
+    <span id="book-{{book}}">{{#active}}<a href="/books/{{book}}/">{{book}}’s notebook</a>{{/active}}{{^active}}{{book}}’s notebook{{/active}} · {{role}}</span>
+    {{^active}}<button aria-describedby="book-{{book}}" name="action" value="accept">Accept</button>{{/active}}
+    <button aria-describedby="book-{{book}}" name="action" value="leave">{{#active}}Leave{{/active}}{{^active}}Decline{{/active}}</button>
+  </form>
+  {{/data.incoming}}
+  <h2>My notebook</h2>
+  <small>Readers can view all notes. Editors can also create and edit them. Only you can delete notes and manage access.</small>
+  {{#data.outgoing}}
+  <form class="row" method="post" action="/sharing">
+    <input type="hidden" name="csrf" value="{{state.csrf}}">
+    <input type="hidden" name="peer" value="{{member}}">
+    <input type="hidden" name="revision" value="{{revision}}">
+    <span id="member-{{member}}">{{member}} · {{role}}{{^active}} · {{#expired}}Expired{{/expired}}{{^expired}}Invited{{/expired}}{{/active}}</span>
+    {{#active}}
+      {{#editor}}<button aria-describedby="member-{{member}}" name="action" value="reader">Make reader</button>{{/editor}}
+      {{^editor}}<button aria-describedby="member-{{member}}" name="action" value="editor">Make editor</button>{{/editor}}
+    {{/active}}
+    <button aria-describedby="member-{{member}}" name="action" value="revoke">{{#active}}Revoke{{/active}}{{^active}}Remove{{/active}}</button>
+  </form>
+  {{/data.outgoing}}
+  <form class="invite" action="/sharing" method="post">
+    <input type="hidden" name="csrf" value="{{state.csrf}}">
+    <label for="peer">Invite a local writer</label>
+    <input id="peer" name="peer" maxlength="24" required placeholder="Username" autocapitalize="none" autocomplete="off">
+    <div class="row">
+      <label>Access
+        <select name="role"><option value="reader">Reader</option><option value="editor">Editor</option></select>
+      </label>
+      <button name="action" value="invite">Invite</button>
+    </div>
+    <small>Invitations appear under Sharing and expire after 24 hours.</small>
+  </form>
+</section>
+{{/data.message}}

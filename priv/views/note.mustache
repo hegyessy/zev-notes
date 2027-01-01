@@ -14,6 +14,27 @@
     {{#data.fallback}}<small>Showing Markdown source</small><pre>{{data.body}}</pre>{{/data.fallback}}
     {{^data.fallback}}{{data.html}}{{/data.fallback}}
   </div>
+  {{#data.has_files}}
+  <section class="files">
+    <h2>Attachments</h2>
+    <ul role="list">
+      {{#data.files}}
+      <li>
+        <a download href="{{state.base}}/notes/{{data.slug}}/files/{{token}}">{{filename}}</a>
+        {{#state.owned}}
+        <details>
+          <summary aria-label="Remove {{filename}}">Remove…</summary>
+          <form action="{{state.base}}/notes/{{data.slug}}/files/{{token}}/remove" method="post">
+            <input type="hidden" name="csrf" value="{{state.csrf}}">
+            <button type="submit">Remove file</button>
+          </form>
+        </details>
+        {{/state.owned}}
+      </li>
+      {{/data.files}}
+    </ul>
+  </section>
+  {{/data.has_files}}
   {{#state.owned}}<a class="back" href="{{state.base}}/notes/{{data.slug}}/delete">Delete…</a>{{/state.owned}}
 </article>
 {{#assets.prefix}}<script defer src="{{#asset}}zev-live.js{{/asset}}"></script>{{/assets.prefix}}

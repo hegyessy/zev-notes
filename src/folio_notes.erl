@@ -1,12 +1,12 @@
 -module(folio_notes).
--export([options/0, seed/1, page/2, find/2, current/2, create/2, update/4, delete/3]).
+-export([options/0, attachment/4, seed/1, page/2, find/2, current/2, create/2, update/4, delete/3]).
 
 options() ->
     File = case os:getenv("ZEV_DATABASE", "") of
         "" -> "data/folio.sqlite3";
         Path -> Path
     end,
-    #{database => File, models => [folio_note, folio_tag, folio_writer, folio_share]}.
+    #{database => File, models => [folio_note, folio_tag, folio_writer, folio_share, folio_file, folio_part]}.
 
 %% The offline seed command calls this inside a single transaction.
 seed(Store) ->
@@ -28,16 +28,28 @@ page(Scope, Filters) ->
     read(Scope, read, fun(View, Owner) -> folio_search:page(View, Owner, Filters) end).
 
 find(Scope, Slug) ->
-    find(Scope, Slug, read).
+    read(Scope, read, fun(View, Owner) ->
+        maybe
+            {ok, #{id := Id} = Row} ?= lookup(View, Owner, Slug),
+            {ok, Files} ?= folio_file:listed(View, Id),
+            {ok, folio_tag:present(Row#{files => Files}, <<>>)}
+        end
+    end).
 
 current(Scope, Slug) ->
-    find(Scope, Slug, edit).
-
-find(Scope, Slug, Need) ->
-    read(Scope, Need, fun(View, Owner) ->
+    read(Scope, edit, fun(View, Owner) ->
         maybe
             {ok, Row} ?= lookup(View, Owner, Slug),
             {ok, folio_tag:present(Row, <<>>)}
+        end
+    end).
+
+attachment(Scope, Slug, Need, Fun) ->
+    Access = case Need of read -> fun read/3; _ -> fun write/3 end,
+    Access(Scope, Need, fun(Store, Owner) ->
+        maybe
+            {ok, #{id := Id}} ?= lookup(Store, Owner, Slug),
+            Fun(Store, Id)
         end
     end).
 
@@ -85,7 +97,12 @@ update(Scope, Slug, Revision, Fields) ->
     end).
 
 delete(Scope, Slug, Revision) ->
-    change(Scope, delete, Slug, Revision, fun zev_store:delete/2).
+    change(Scope, delete, Slug, Revision, fun(Tx, #{id := Id} = Note) ->
+        maybe
+            ok ?= folio_file:clear(Tx, Id),
+            zev_store:delete(Tx, Note)
+        end
+    end).
 
 change(Scope, Need, Slug, Revision, Write) ->
     write(Scope, Need, fun(Tx, Owner) ->

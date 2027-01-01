@@ -1,6 +1,6 @@
 # Folio
 
-A Markdown notebook built one chapter at a time with [Ze’ev](https://github.com/hegyessy/zev). Chapter 10 lets two local writers edit the same note and see each other’s saved changes.
+A Markdown notebook built one chapter at a time with [Ze’ev](https://github.com/hegyessy/zev). Chapter 11 lets writers attach a file while continuing to edit a shared note.
 
 Use sample text on a trusted computer. SQLite stores notes in plain text and browser history can include titles, URLs and searches. Anyone with access to the files or the operator terminal can read the database. This is a loopback tutorial with in-memory sessions and no sign-in throttling or password recovery. Keep it off public networks.
 
@@ -27,7 +27,7 @@ The `--no-reload` flag keeps code edits from interrupting the exercise. Run data
 
 To choose another file, set `ZEV_DATABASE` to the same absolute path for every database command and server launch. Tests create and remove their own databases. Chapter 3's temporary edits must be copied out before stopping that version.
 
-**Upgrading an existing notebook** — Stop the server and back up your database first. Use the same path, run build, test, setup and status above, then create only missing writers and start the server. Skip the seed step. Upgrading from chapter 8 adds a memberships table. Notes from before chapter 7, including samples, belong to `owner`. Only the local operator can create that writer. Creating another writer first gives that person an empty notebook. Keep the backup for use with older code.
+**Upgrading an existing notebook** — Stop the server and back up your database first. Use the same path, run build, test, setup and status above, then create only missing writers and start the server. Skip the seed step. Chapter 9 adds memberships and chapter 11 adds attachments and file parts. Notes from before chapter 7, including samples, belong to `owner`. Only the local operator can create that writer. Creating another writer first gives that person an empty notebook. Keep the backup for use with older code.
 
 Open [the notebook](http://127.0.0.1:4000/), sign in as `owner` and choose **New note**. Enter a title and a few lines, then choose **Save note**. Open the saved page in two tabs and choose **Edit** in both. Edit a different line in each tab. Wait for both edits to appear in both tabs.
 
@@ -62,6 +62,21 @@ Give `lee` editor access, open the same note in both profiles and edit different
 - A save invalidates older reads. A repeated revision is harmless. Three-way comparison uses the last acknowledged version, this draft and the latest saved snapshot. Equal values and one-sided changes combine. Title and tags each count as one field. If both bodies changed and all line counts match, compare each line by position. Different edits to the same line or a change in line count on concurrent body edits require review. There is no move detection. Saved updates refresh the preview and map the selection around changed text. Composition defers updates.
 - Live runs on one server. A missed notification can delay an update until reconnect or the next check. Revision checks still protect writes. Losing access stops saving and leaves the local draft available to copy.
 
+## Attach a file
+
+After a note’s first save, choose **Attach file** below the editor. Pick a nonempty sample file and keep typing. The progress bar counts bytes acknowledged by the server. You can choose **Cancel transfer** any time before finalization begins. Keep the tab open until **Attached** appears. A manual save keeps the editor open during the transfer. Reload the reading page in another profile to see the attachment. Download only files you trust. Folio does no malware scanning.
+
+Owners and editors can upload. Only the initiating writer with current edit access can send the next chunk, finish or cancel. Readers can download completed files. Owners can open **Remove…** on the reading page and confirm **Remove file**. Deleting a note also deletes all its files and pending transfers. Files belong to the notebook and stay when the uploader leaves.
+
+- The local example accepts eight files per note including pending transfers. The default maximum per file is 8 MiB. Set `FOLIO_FILE_MIB=16` before starting the server to change it. Choose a whole number from 1 to 32. The limit applies when each transfer starts.
+- Each request carries at most 256 KiB of file data outside Live. The server checks the exact offset and size. SQLite stores private parts as Base64 text, adding roughly a third to their size. Base64 provides no encryption. Protect the database and its backups. Downloads assemble one bounded file in memory.
+- Cancelling removes the parts. If the connection or access is lost, abandoned transfers expire after 15 minutes without a successful chunk. A worker sweeps at startup and every minute, up to four transfers per sweep. Deletion removes rows without securely erasing disk pages or backups.
+- Finalization publishes a complete file in one transaction. The browser can repeat that step once after a lost reply. If the result is still uncertain, check the note before starting over. Other steps are never replayed automatically.
+
+### Larger files in private object storage
+
+For a deployment that needs larger transfers, use a private bucket and reserve an opaque object key for each upload. After the same access checks, issue a short-lived upload grant limited to that key and size. Send parts directly from the browser to storage. Verify the stored length, checksum and immutable object version on the server, recheck access and publish a reference in a transaction. Expire grants, abort abandoned multipart uploads and reconcile unused objects. Authorize each download before issuing a short-lived link, or proxy the download when access must be checked at request time. A signed link can remain usable until expiry. This example uses SQLite and needs no bucket or cloud credentials.
+
 ## Preview a draft
 
 Choose **Preview** to read the current Markdown and **Editor** to keep writing. At 1024 CSS pixels or wider, **Split** shows both views and updates as you type. Narrowing the window returns a split view to the editor. Without JavaScript you can still edit, save and read the formatted note.
@@ -84,7 +99,7 @@ cd folio-01
 git switch -c my-notes
 ```
 
-Use `chapter-02.1` and `folio-02` for the notebook index, `chapter-03` and `folio-03` for writing, `chapter-04` and `folio-04` for SQLite, `chapter-05` and `folio-05` for Markdown, `chapter-06` and `folio-06` for search, `chapter-06.1` and `folio-idle` for autosave, `chapter-07` and `folio-private` for private notebooks, `chapter-08` and `folio-live` for Live preview, `chapter-09` and `folio-sharing` for shared notebooks, or `chapter-10` and `folio-together` for editing together. The [chapter plan](https://github.com/hegyessy/zev/issues/111) tracks the app and its lessons.
+Use `chapter-02.1` and `folio-02` for the notebook index, `chapter-03` and `folio-03` for writing, `chapter-04` and `folio-04` for SQLite, `chapter-05` and `folio-05` for Markdown, `chapter-06` and `folio-06` for search, `chapter-06.1` and `folio-idle` for autosave, `chapter-07` and `folio-private` for private notebooks, `chapter-08` and `folio-live` for Live preview, `chapter-09` and `folio-sharing` for shared notebooks, `chapter-10` and `folio-together` for editing together, or `chapter-11` and `folio-files` for attachments. The [chapter plan](https://github.com/hegyessy/zev/issues/111) tracks the app and its lessons.
 
 The draft `tutorial` branch carries the Ze’ev documentation site. To preview it alongside the app, run these commands from the app directory in another terminal.
 

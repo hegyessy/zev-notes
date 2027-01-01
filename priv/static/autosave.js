@@ -373,13 +373,14 @@ if (button && status) {
         history.replaceState(null, '', edit);
         form.querySelector('h1').textContent = 'Edit note';
         document.title = 'Edit note · Folio';
+        form.dispatchEvent(new Event('folio:created'));
         requestRead();
       }
       clearErrors();
       if (!pending) {
         window.removeEventListener('beforeunload', warn);
         announce('Saved');
-        if (manual) {
+        if (manual && !document.querySelector('#files[data-busy="true"]')) {
           form.inert = true;
           location.assign(base + '/notes/' + result.slug);
         }

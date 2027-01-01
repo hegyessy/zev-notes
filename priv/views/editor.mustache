@@ -61,7 +61,27 @@
     </section>
   </div>
 </form>
+{{^data.draft.blocked}}
+<section id="files" class="files" data-limit="{{data.max_file}}" hidden>
+  <div class="row">
+    <h2>Attachments</h2>
+    <button id="attach" type="button">Attach file</button>
+    <button id="cancel-file" type="button" hidden>Cancel transfer</button>
+  </div>
+  <input type="file" id="pick-file" hidden aria-label="Choose a file">
+  <small id="file-hint"></small>
+  <progress hidden id="progress" aria-label="Upload progress"></progress>
+  <span aria-hidden="true" id="percent"></span>
+  <small role="status" id="file-status"></small>
+  <ul role="list">
+    {{#data.draft.files}}
+    <li><a download href="{{state.base}}/notes/{{data.draft.slug}}/files/{{token}}">{{filename}}</a></li>
+    {{/data.draft.files}}
+  </ul>
+</section>
+{{/data.draft.blocked}}
 <div id="formatter" hidden>{{{live.preview}}}</div>
 {{#assets.prefix}}<script defer src="{{#asset}}zev-live.js{{/asset}}"></script>
 <script type="module" src="{{#asset}}preview.js{{/asset}}"></script>
-<script type="module" src="{{#asset}}autosave.js{{/asset}}"></script>{{/assets.prefix}}
+<script type="module" src="{{#asset}}autosave.js{{/asset}}"></script>
+<script type="module" src="{{#asset}}files.js{{/asset}}"></script>{{/assets.prefix}}

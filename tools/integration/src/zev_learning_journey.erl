@@ -192,7 +192,21 @@ folio(Root, Journey, Env, Version) ->
         ct:pal("~ts", [zev_tool_browser:run(Root, "folio_private_test.ts", ["-A"], Root,
             [{"ZEV_TEST_BASE", Base}, {"FOLIO_UPGRADE", Legacy}, {"FOLIO_SHOTS", false} | Env], 90000)])
     end),
-    ct:pal("Passed Folio chapters 1 to 7 from the displayed files.").
+    Live = zev_tool_guide:sample(Root, "folio_live_dependency"),
+    ok = zev_tool_files:replace(Config, ~"{deps, [", ["{deps, [", Live]),
+    copy(Root, App, [{"folio_live_app", "src/folio.erl"},
+        {"folio_live_apps", "src/folio.app.src"},
+        {"folio_live_preview", "src/folio_preview.erl"},
+        {"folio_live_editor", "priv/views/editor.mustache"},
+        {"folio_live_script", "priv/static/preview.js"},
+        {"folio_live_tests", "test/folio_tests.erl"}]),
+    folio_build(App, Env, Version),
+    development_server(App, Env, "/login", ~"Open notebook", fun(_, _, Base) ->
+        [ct:pal("~ts", [zev_tool_browser:run(Root, Script, ["-A"], Root,
+            [{"ZEV_TEST_BASE", Base}, {"FOLIO_UPGRADE", Legacy}, {"FOLIO_SHOTS", false} | Env], 90000)])
+         || Script <- ["folio_live_test.ts", "folio_private_test.ts"]]
+    end),
+    ct:pal("Passed Folio chapters 1 to 8 from the displayed files.").
 
 folio_writer(App, Env, <<"sh bin/writer ", Name/binary>> = Line) ->
     Command = string:lexemes(binary_to_list(Line), " "),

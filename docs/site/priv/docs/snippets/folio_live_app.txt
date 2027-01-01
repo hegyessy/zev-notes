@@ -1,0 +1,168 @@
+-module(folio).
+-behaviour(zev_app).
+-export([routes/0, config/0, children/0, database/0]).
+
+routes() ->
+    zev_web:group([zev:browser()], [
+        {get, ~"/login", fun folio_auth:login/1},
+        {post, ~"/login", fun folio_auth:sign_in/1}
+    ]) ++
+    private_routes().
+
+private_routes() ->
+    Private = [zev:browser(), fun folio_auth:require/2],
+    zev_web:group(Private, [
+        {post, ~"/logout", fun folio_auth:sign_out/1},
+        {get, ~"/", fun index/1},
+        {get, ~"/notes/:slug", fun show/1},
+        {post, ~"/preview", fun preview/1},
+        {get, ~"/notes/:slug/delete", fun confirm/1},
+        {post, ~"/notes/:slug/delete", fun delete/1}
+    ]) ++
+    zev_web:group(Private ++ [zev_live:components(folio_preview)], [
+        {get, ~"/new", fun new/1},
+        {post, ~"/new", fun save/1},
+        {get, ~"/notes/:slug/edit", fun edit/1},
+        {post, ~"/notes/:slug/edit", fun save/1}
+    ]).
+
+config() ->
+    #{static => #{include => [fun zev_live:assets/0]},
+      views => #{layout => ~"layouts/site"}, error_handler => #{404 => ~"404"},
+      sessions => #{store => memory, origin => development,
+                    memory => #{idle_timeout_ms => 1800000, absolute_timeout_ms => 28800000},
+                    form => #{max_bytes => 1048576}}}.
+
+database() ->
+    {zev_store, (folio_notes:options())#{seed => fun folio_notes:seed/1}}.
+
+children() -> [zev_pool:child_spec(folio_notes, folio_notes:options())].
+
+writer(#{state := #{writer := Name}}) -> Name.
+
+index(Ctx) ->
+    maybe
+        {ok, Filters} ?= folio_search:read(Ctx),
+        {ok, Page} ?= folio_notes:page(writer(Ctx), Filters),
+        zev:render(Ctx, ~"home", Page#{title => ~"Notebook"})
+    else
+        {error, Code, Values} -> zev:render(Ctx, Code, ~"home",
+            Values#{title => ~"Notebook", invalid => true, filtered => true});
+        unavailable -> busy()
+    end.
+
+show(Ctx) -> display(Ctx, ~"note").
+edit(Ctx) -> display(Ctx, ~"editor").
+confirm(Ctx) -> display(Ctx, ~"delete").
+
+display(Ctx, Template) ->
+    case folio_notes:find(writer(Ctx), zev_http:param(~"slug", Ctx)) of
+        {ok, Note} when Template =:= ~"editor" -> editor(Ctx, 200, Note);
+        {ok, #{title := Name} = Note} when Template =:= ~"delete" ->
+            zev:render(Ctx, Template, Note#{title => <<"Delete “"/utf8, Name/binary, "”?"/utf8>>});
+        {ok, Note} -> zev:render(Ctx, Template, reading(Note));
+        not_found -> missing(Ctx);
+        unavailable -> busy()
+    end.
+
+reading(#{body := Body} = Note) ->
+    case formatted(Body) of
+        #{html := Html} -> Note#{html => {zev_html, Html}};
+        Other -> maps:merge(Note, Other)
+    end.
+
+formatted(Body) ->
+    case folio_markdown:render(Body) of
+        {ok, Html} -> #{html => Html};
+        fallback -> #{fallback => true}
+    end.
+
+preview(#{state := #{form := Form}}) ->
+    Body = source(Form),
+    Response = case valid_body(Form, Body) of
+        true -> zev_http:json(formatted(Body));
+        false -> zev_http:json(422, #{fallback => true})
+    end,
+    zev_http:header(~"cache-control", ~"no-store", Response).
+
+new(Ctx) -> editor(Ctx, 200, #{}).
+
+editor(#{state := #{form := #{~"autosave" := ~"yes"}}}, Status, #{message := Message} = Draft) ->
+    Field = case Draft of
+        #{bad_title := true} -> title;
+        #{bad_body := true} -> body;
+        #{bad_tags := true} -> tags;
+        _ -> null
+    end,
+    receipt(Status, #{message => Message, field => Field});
+editor(#{params := Params} = Ctx, Status, Draft) ->
+    {Action, Heading} = case Params of
+        #{~"slug" := _} -> {zev_router:path(~"/notes/:slug/edit", Params), ~"Edit note"};
+        _ -> {~"/new", ~"New note"}
+    end,
+    zev:render(Ctx, Status, ~"editor", #{title => Heading, action => Action, draft => Draft}).
+
+save(#{state := #{form := Form}, params := Params} = Ctx) ->
+    Title = maps:get(~"title", Form, <<>>),
+    Body = source(Form),
+    Revision = maps:get(~"revision", Form, <<>>),
+    Text = maps:get(~"tags", Form, <<>>),
+    Draft = #{title => Title, body => Body, revision => Revision, tag_text => Text},
+    case {valid_title(Title), valid_body(Form, Body), folio_tag:parse(Text)} of
+        {false, _, _} ->
+            editor(Ctx, 422, Draft#{bad_title => true, message => ~"Enter a title of 1 to 120 characters without line breaks or null characters."});
+        {_, false, _} ->
+            editor(Ctx, 422, Draft#{bad_body => true, message => ~"Include a note body up to 64 KiB without null characters."});
+        {_, _, invalid} ->
+            editor(Ctx, 422, Draft#{bad_tags => true, message => ~"Use up to 8 tags of 32 characters each."});
+        {true, true, {ok, Tags}} ->
+            Fields = #{title => string:trim(Title), body => Body, date => today(), tags => Tags},
+            Result = case Params of
+                #{~"slug" := Slug} -> folio_notes:update(writer(Ctx), Slug, Revision, Fields);
+                _ -> folio_notes:create(writer(Ctx), Fields)
+            end,
+            saved(Ctx, Draft, Result)
+    end.
+
+source(Form) ->
+    binary:replace(maps:get(~"body", Form, <<>>), ~"\r\n", ~"\n", [global]).
+
+valid_body(Form, Body) ->
+    maps:is_key(~"body", Form) andalso byte_size(Body) =< 65536 andalso zev_model:valid(text, Body).
+
+valid_title(Title) ->
+    byte_size(Title) =< 480 andalso zev_model:valid(text, Title) andalso string:trim(Title) =/= <<>> andalso
+    string:length(Title) =< 120 andalso binary:match(Title, [~"\n", ~"\r"]) =:= nomatch.
+
+receipt(Status, Data) ->
+    zev_http:header(~"cache-control", ~"no-store", zev_http:json(Status, Data)).
+
+saved(#{state := #{form := #{~"autosave" := ~"yes"}}}, _, {ok, Row}) ->
+    receipt(200, maps:with([slug, revision], Row));
+saved(_, _, {ok, #{slug := Slug}}) ->
+    zev_http:redirect(<<"/notes/", Slug/binary>>);
+saved(Ctx, Draft, not_found) ->
+    editor(Ctx, 404, Draft#{blocked => true,
+        message => ~"Note unavailable. Copy this draft before reopening the notebook."});
+saved(Ctx, Draft, conflict) ->
+    Message = ~"This note changed. Copy your draft before reopening the notebook.",
+    editor(Ctx, 409, Draft#{message => Message, blocked => true});
+saved(Ctx, Draft, unavailable) ->
+    editor(Ctx, 503, Draft#{blocked => true, message => ~"Save unconfirmed. Copy this draft and check the notebook."}).
+
+delete(#{state := #{form := Form}} = Ctx) ->
+    Slug = zev_http:param(~"slug", Ctx),
+    case folio_notes:delete(writer(Ctx), Slug, maps:get(~"revision", Form, <<>>)) of
+        ok -> zev_http:redirect(~"/");
+        not_found -> missing(Ctx);
+        conflict -> zev:render(Ctx, 409, ~"delete", #{title => ~"Note changed", blocked => true});
+        unavailable -> busy()
+    end.
+
+missing(Ctx) -> zev:render(Ctx, 404, ~"404", #{title => ~"Page not found"}).
+
+busy() -> zev_http:text(503, ~"Notebook unavailable. Please try again.").
+
+today() ->
+    {{Year, Month, Day}, _} = calendar:universal_time(),
+    iolist_to_binary(io_lib:format("~4..0B-~2..0B-~2..0B", [Year, Month, Day])).

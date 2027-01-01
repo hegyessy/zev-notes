@@ -356,6 +356,10 @@ database. It checks that neither password is echoed. The browser test in
 checks a separate writer without scripts, and tries autosave from an old tab
 after switching accounts. Run it only against the disposable test notebook.
 
+Chapter 8 adds Live to the generated app, repeats the session tests and uses
+`tools/browser/folio_live_test.ts` for delayed updates, composition, fallback,
+reconnection and the boundary between preview and autosave.
+
 Compare the displayed files with the matching
 chapter tag in the app repository when editing a chapter. Verification uses
 the local package fixture and needs no access to that repository.

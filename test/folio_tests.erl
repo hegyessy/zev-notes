@@ -3,12 +3,68 @@
 
 notebook_test() ->
     {ok, _} = application:ensure_all_started(zev_csrf),
-    {ok, Server} = folio_notes:start_link(),
-    try
-        zev_test:with_app(folio, #{request_log => false}, fun journey/1)
-    after
-        gen_server:stop(Server)
+    with_file(fun(File) ->
+        with_store(File, fun(Store) ->
+            ok = zev_store:migrate(Store),
+            ok = zev_store:transaction(Store, fun folio_notes:seed/1)
+        end),
+        Options = #{database => File, models => [folio_note]},
+        {ok, Pool} = zev_pool:start_link(folio_notes, fun() -> Options end),
+        try
+            ready(200),
+            zev_test:with_app(folio, #{request_log => false}, fun journey/1)
+        after gen_server:stop(Pool) end
+    end).
+
+ready(0) -> error(pool_not_ready);
+ready(N) ->
+    case zev_pool:status(folio_notes) of
+        {ok, #{idle := 1}} -> ok;
+        _ -> timer:sleep(10), ready(N - 1)
     end.
+
+with_file(Test) ->
+    {ok, _} = application:ensure_all_started(zev_sqlite),
+    Dir = "folio-test-" ++ binary_to_list(binary:encode_hex(crypto:strong_rand_bytes(12))),
+    ok = file:make_dir(Dir),
+    try Test(filename:join(Dir, "notes.sqlite3"))
+    after ok = file:del_dir_r(Dir) end.
+
+with_store(File, Test) ->
+    {ok, Store} = zev_store:open(File, [folio_note]),
+    try Test(Store) after zev_store:close(Store) end.
+
+storage_test() ->
+    with_file(fun(File) ->
+        with_store(File, fun(A) ->
+            ok = zev_store:migrate(A),
+            ?assertEqual({ok, []}, zev_store:plan(A)),
+            ?assertEqual({ok, []}, zev_store:all(A, folio_note)),
+            ok = zev_store:transaction(A, fun folio_notes:seed/1),
+            with_store(File, fun(B) ->
+                First = ferry(A),
+                Second = ferry(B),
+                {ok, _} = zev_store:update(A, First, #{title => ~"Saved", body => <<>>}),
+                ?assertEqual({error, conflict}, zev_store:update(B, Second, #{title => ~"Late"})),
+                ?assertEqual({error, conflict}, zev_store:delete(B, Second))
+            end),
+            ?assertEqual({error, cancel}, zev_store:transaction(A, fun(Tx) ->
+                {ok, _} = zev_store:update(Tx, ferry(Tx), #{title => ~"Uncommitted"}),
+                {error, cancel}
+            end))
+        end),
+        with_store(File, fun(Reopened) ->
+            ok = zev_store:migrate(Reopened),
+            ok = zev_store:transaction(Reopened, fun folio_notes:seed/1),
+            {ok, Rows} = zev_store:all(Reopened, folio_note),
+            ?assertEqual(3, length(Rows)),
+            ?assertMatch(#{title := ~"Saved", body := <<>>}, ferry(Reopened))
+        end)
+    end).
+
+ferry(Store) ->
+    {ok, [Row]} = zev_store:all(Store, folio_note, #{where => #{slug => ~"ferry"}}),
+    Row.
 
 journey(C0) ->
     {Index, C1} = zev_test:get(C0, ~"/"),
@@ -41,6 +97,8 @@ journey(C0) ->
     contains(Invalid, ~"&lt;/textarea&gt;"),
     {Large, _} = zev_test:submit(C4, New, Draft#{~"body" => binary:copy(~"a", 65537)}),
     ?assertMatch(#{status := 422}, Large),
+    {Null, _} = zev_test:submit(C4, New, Draft#{~"body" => <<0>>}),
+    ?assertMatch(#{status := 422}, Null),
     {Created, C5} = zev_test:submit(C4, New, Draft),
     #{status := 303, headers := #{~"location" := Path}} = Created,
     {Read, C6} = zev_test:get(C5, Path),

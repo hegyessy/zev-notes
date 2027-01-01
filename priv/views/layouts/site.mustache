@@ -15,6 +15,7 @@
     <form action="/logout" method="post">
       <input type="hidden" name="csrf" value="{{state.csrf}}">
       <small>{{state.writer}}</small>
+      <a href="/sharing">Sharing</a>
       <button type="submit">Sign out</button>
     </form>
     {{/state.writer}}

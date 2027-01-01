@@ -1,4 +1,5 @@
 const form = document.querySelector('#body').form;
+const base = form.dataset.base;
 const button = form.querySelector('[type="submit"]');
 const status = document.querySelector('#save-status');
 
@@ -52,6 +53,7 @@ if (button && status) {
   }
 
   function pause(message) {
+    clearTimeout(timer);
     paused = true;
     button.setAttribute('aria-disabled', 'true');
     announce(message);
@@ -75,6 +77,7 @@ if (button && status) {
         redirect: 'error',
         signal: controller.signal,
       });
+      if (paused) return;
       if (response.status === 403) {
         pause('Save refused. Copy your draft and sign in again.');
         return;
@@ -84,6 +87,7 @@ if (button && status) {
         return;
       }
       const result = await response.json();
+      if (paused) return;
       if (response.status === 422) {
         if (!pending) {
           clearErrors();
@@ -109,8 +113,8 @@ if (button && status) {
       }
       // Keep the live fields and selection. Advance only the saved identity.
       form.elements.revision.value = result.revision;
-      if (form.getAttribute('action') === '/new') {
-        const edit = '/notes/' + result.slug + '/edit';
+      if (form.getAttribute('action') === base + '/new') {
+        const edit = base + '/notes/' + result.slug + '/edit';
         form.action = edit;
         history.replaceState(null, '', edit);
         form.querySelector('h1').textContent = 'Edit note';
@@ -122,10 +126,11 @@ if (button && status) {
         announce('Saved');
         if (manual) {
           form.inert = true;
-          location.assign('/notes/' + result.slug);
+          location.assign(base + '/notes/' + result.slug);
         }
       }
     } catch {
+      if (paused) return;
       // Even a timed-out create may already have committed. Never replay it.
       pause('Save unconfirmed. Copy this draft and check the notebook.');
     } finally {
@@ -152,4 +157,13 @@ if (button && status) {
     save(true);
   });
   status.textContent = 'Autosave after 2s';
+  for (const root of document.querySelectorAll('[data-zev-live]')) {
+    function checkAccess() {
+      if (root.dataset.zevState !== 'ended') return;
+      document.querySelector('.people').hidden = true;
+      pause('Saving stopped. Copy your draft and check the notebook.');
+    }
+    root.addEventListener('zev:ended', checkAccess);
+    checkAccess();
+  }
 }

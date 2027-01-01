@@ -1,14 +1,19 @@
+<div class="people">
+  {{^state.owned}}<small>{{state.book}}’s notebook · {{#state.editable}}Editor{{/state.editable}}{{^state.editable}}Reader{{/state.editable}}</small>{{/state.owned}}
+  {{{live.people}}}
+</div>
 <article>
   <div class="row">
-    <a class="back" href="/">← Notebook</a>
-    <a href="/notes/{{data.slug}}/edit">Edit</a>
+    <a class="back" href="{{state.base}}/">← Notebook</a>
+    {{#state.editable}}<a href="{{state.base}}/notes/{{data.slug}}/edit">Edit</a>{{/state.editable}}
   </div>
   <h1>{{data.title}}</h1>
   <small>{{data.date}}</small>
-  {{#data.tags}}<a class="tag" href="{{url}}">#{{name}}</a>{{/data.tags}}
+  {{#data.tags}}<a class="tag" href="{{state.base}}{{url}}">#{{name}}</a>{{/data.tags}}
   <div class="prose">
     {{#data.fallback}}<small>Showing Markdown source</small><pre>{{data.body}}</pre>{{/data.fallback}}
     {{^data.fallback}}{{data.html}}{{/data.fallback}}
   </div>
-  <a class="back" href="/notes/{{data.slug}}/delete">Delete…</a>
+  {{#state.owned}}<a class="back" href="{{state.base}}/notes/{{data.slug}}/delete">Delete…</a>{{/state.owned}}
 </article>
+{{#assets.prefix}}<script defer src="{{#asset}}zev-live.js{{/asset}}"></script>{{/assets.prefix}}

@@ -1,8 +1,12 @@
-<form action="{{data.action}}" method="post" autocomplete="off">
+<div class="people">
+  {{^state.owned}}<small>{{state.book}}’s notebook · {{#state.editable}}Editor{{/state.editable}}{{^state.editable}}Reader{{/state.editable}}</small>{{/state.owned}}
+  {{{live.people}}}
+</div>
+<form data-base="{{state.base}}" action="{{data.action}}" method="post" autocomplete="off">
   <input type="hidden" name="csrf" value="{{state.csrf}}">
   <input type="hidden" name="revision" value="{{data.draft.revision}}">
   <div class="row">
-    <a class="back" href="/">← Notebook</a>
+    <a class="back" href="{{state.base}}/">← Notebook</a>
     {{^data.draft.blocked}}<button type="submit">Save note</button>{{/data.draft.blocked}}
   </div>
   <div class="row save-line">
@@ -46,7 +50,7 @@
     </section>
   </div>
 </form>
-<div id="formatter" hidden>{{{live}}}</div>
+<div id="formatter" hidden>{{{live.preview}}}</div>
 {{#assets.prefix}}<script defer src="{{#asset}}zev-live.js{{/asset}}"></script>
 <script type="module" src="{{#asset}}preview.js{{/asset}}"></script>
 <script type="module" src="{{#asset}}autosave.js{{/asset}}"></script>{{/assets.prefix}}

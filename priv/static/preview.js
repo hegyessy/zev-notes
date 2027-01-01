@@ -31,11 +31,18 @@ live?.addEventListener('zev:updated', () => {
   message.textContent = '';
 });
 
-live?.addEventListener('zev:ended', () => {
-  cancel();
-  preview.replaceChildren();
-  message.textContent = 'Live preview ended. Copy your draft before reloading.';
-});
+let ended = false;
+for (const root of document.querySelectorAll('[data-zev-live]')) {
+  function checkAccess() {
+    if (root.dataset.zevState !== 'ended') return;
+    ended = true;
+    select('editor');
+    if (modes.contains(document.activeElement)) draft.focus();
+    modes.hidden = true;
+  }
+  root.addEventListener('zev:ended', checkAccess);
+  checkAccess();
+}
 
 function cancel() {
   ticket++;
@@ -65,7 +72,7 @@ async function fallback(source) {
   const current = request = new AbortController();
   const timeout = setTimeout(() => current.abort(), 5000);
   try {
-    const response = await fetch('/preview', {
+    const response = await fetch(draft.form.dataset.base + '/preview', {
       method: 'POST',
       redirect: 'error',
       body: new URLSearchParams({ csrf: draft.form.elements.csrf.value, body: source }),
@@ -132,4 +139,4 @@ draft.addEventListener('compositionend', () => {
   composing = false;
   if (mode === 'split') refresh();
 });
-modes.hidden = false;
+modes.hidden = ended;

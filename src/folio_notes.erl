@@ -6,7 +6,7 @@ options() ->
         "" -> "data/folio.sqlite3";
         Path -> Path
     end,
-    #{database => File, models => [folio_note, folio_tag, folio_writer]}.
+    #{database => File, models => [folio_note, folio_tag, folio_writer, folio_share]}.
 
 %% The offline seed command calls this inside a single transaction.
 seed(Store) ->
@@ -24,18 +24,21 @@ seed(Store, [#{slug := Slug} = Sample | Rest], Rank) ->
         Error -> Error
     end.
 
-page(Owner, Filters) ->
-    run(fun(Store) ->
-        zev_store:snapshot(Store, fun(View) -> folio_search:page(View, Owner, Filters) end)
+page(Scope, Filters) ->
+    read(Scope, fun(View, Owner) -> folio_search:page(View, Owner, Filters) end).
+
+find(Scope, Slug) ->
+    read(Scope, fun(View, Owner) ->
+        maybe
+            {ok, Row} ?= lookup(View, Owner, Slug),
+            {ok, folio_tag:present(Row, <<>>)}
+        end
     end).
 
-find(Owner, Slug) ->
+read(Scope, Fun) ->
     run(fun(Store) ->
         zev_store:snapshot(Store, fun(View) ->
-            maybe
-                {ok, Row} ?= lookup(View, Owner, Slug),
-                {ok, folio_tag:present(Row, <<>>)}
-            end
+            folio_access:with_book(View, Scope, read, fun(Owner) -> Fun(View, Owner) end)
         end)
     end).
 
@@ -46,9 +49,9 @@ lookup(Store, Owner, Slug) ->
         Error -> Error
     end.
 
-create(Owner, Fields) ->
+create(Scope, Fields) ->
     Slug = binary:encode_hex(crypto:strong_rand_bytes(16), lowercase),
-    write(fun(Tx) ->
+    write(Scope, edit, fun(Tx, Owner) ->
         maybe
             {ok, Row} ?= zev_store:create(Tx, folio_note, (stamp(Fields))#{owner => Owner, slug => Slug}),
             ok ?= folio_tag:add(Tx, maps:get(id, Row), maps:get(tags, Fields)),
@@ -56,14 +59,18 @@ create(Owner, Fields) ->
         end
     end).
 
-write(Fun) ->
-    run(fun(Store) -> zev_store:transaction(Store, Fun) end).
+write(Scope, Need, Fun) ->
+    run(fun(Store) ->
+        zev_store:transaction(Store, fun(Tx) ->
+            folio_access:with_book(Tx, Scope, Need, fun(Owner) -> Fun(Tx, Owner) end)
+        end)
+    end).
 
 stamp(Fields) ->
     (maps:with([title, body, date], Fields))#{modified => erlang:system_time(microsecond)}.
 
-update(Owner, Slug, Revision, Fields) ->
-    change(Owner, Slug, Revision, fun(Tx, Note) ->
+update(Scope, Slug, Revision, Fields) ->
+    change(Scope, edit, Slug, Revision, fun(Tx, Note) ->
         maybe
             {ok, Row} ?= zev_store:update(Tx, Note, stamp(Fields)),
             ok ?= folio_tag:add(Tx, maps:get(id, Row), maps:get(tags, Fields)),
@@ -71,11 +78,11 @@ update(Owner, Slug, Revision, Fields) ->
         end
     end).
 
-delete(Owner, Slug, Revision) ->
-    change(Owner, Slug, Revision, fun zev_store:delete/2).
+delete(Scope, Slug, Revision) ->
+    change(Scope, delete, Slug, Revision, fun zev_store:delete/2).
 
-change(Owner, Slug, Revision, Write) ->
-    write(fun(Tx) ->
+change(Scope, Need, Slug, Revision, Write) ->
+    write(Scope, Need, fun(Tx, Owner) ->
         case lookup(Tx, Owner, Slug) of
             {ok, #{'__meta__' := #{revision := Revision}, tags := Tags} = Note} ->
                 maybe

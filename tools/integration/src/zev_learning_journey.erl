@@ -127,7 +127,33 @@ folio(Root, Journey, Env, Version) ->
     commands(Root, "folio_setup", App, Env),
     folio_writing(Root, App, Env),
     folio_restart(App, Env),
-    ct:pal("Passed Folio chapters 1 to 4 from the displayed files.").
+    Config = filename:join(App, "rebar.config"),
+    Dependency = zev_tool_guide:sample(Root, "folio_dependency"),
+    Original = zev_tool_files:read(Config),
+    ok = file:write_file(Config, binary:replace(Original, ~"{deps, [",
+        <<"{deps, [", Dependency/binary>>)),
+    copy(Root, App, [{"folio_format", "src/folio_markdown.erl"},
+        {"folio_preview_app", "src/folio.erl"},
+        {"folio_preview", "priv/static/preview.js"},
+        {"folio_preview_editor", "priv/views/editor.mustache"},
+        {"folio_formatted", "priv/views/note.mustache"},
+        {"folio_preview_css", "priv/static/site.css"},
+        {"folio_preview_tests", "test/folio_tests.erl"},
+        {"folio_preview_apps", "src/folio.app.src"}]),
+    folio_build(App, Env, Version),
+    folio_writing(Root, App, Env),
+    folio_browser(Root, App, Env, "folio_preview_test.ts"),
+    ct:pal("Passed Folio chapters 1 to 5 from the displayed files.").
+
+folio_build(App, Env, Version) ->
+    run(["bin/zev", "build"], App, Env),
+    run(["bin/zev", "test"], App, Env),
+    {ok, Config} = file:consult(filename:join(App, "rebar.config")),
+    Deps = proplists:get_value(deps, Config),
+    {mork, "1.12.3"} = lists:keyfind(mork, 1, Deps),
+    Requirement = "~> " ++ binary_to_list(Version),
+    [Requirement] = lists:usort([V || {Name, V} <- Deps, Name =/= mork]),
+    zev_tool_distribution:locked(App, Version).
 
 folio_restart(App, Env) ->
     Path = development_server(App, Env, "/", ~"Before the ferry", fun(_, Client, Base) ->
@@ -143,8 +169,11 @@ folio_restart(App, Env) ->
     end).
 
 folio_writing(Root, App, Env) ->
+    folio_browser(Root, App, Env, "folio_write_test.ts").
+
+folio_browser(Root, App, Env, Script) ->
     development_server(App, Env, "/", ~"New note", fun(_, _, Base) ->
-        ct:pal("~ts", [zev_tool_browser:run(Root, "folio_write_test.ts", ["-A"], Root,
+        ct:pal("~ts", [zev_tool_browser:run(Root, Script, ["-A"], Root,
             [{"ZEV_TEST_BASE", Base}, {"FOLIO_SHOTS", false} | Env], 90000)])
     end).
 

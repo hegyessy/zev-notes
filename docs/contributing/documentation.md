@@ -366,6 +366,12 @@ invitations, scoped links, role changes, an open draft, revocation and presence
 across tabs. The test expects the disposable owner and lee accounts from
 the chapter 7 exercise and removes its shared note and membership.
 
+Chapter 10 runs the earlier access and preview checks again. In
+`tools/browser/folio_together_test.ts`, two browser profiles edit a new shared
+note. Check convergence, selection, a delayed read, repeated notifications,
+composition, overlapping edits, a stale resolution, reconnect and revocation.
+The Live test counts saves separately from read-only revision checks.
+
 Compare the displayed files with the matching
 chapter tag in the app repository when editing a chapter. Verification uses
 the local package fixture and needs no access to that repository.

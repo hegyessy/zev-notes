@@ -96,3 +96,5 @@ Start `bin/zev server --port 4000 --no-reload`. Open [Folio](http://127.0.0.1:40
 Presence covers connected notebook, note and editor tabs on one server. Closing the last tab removes the name once the server detects the disconnect. A role change cannot recall text already displayed. Two writers saving the same note still use revision checks. Copy any conflicting draft before reloading.
 
 Stop the server with `q().` when finished.
+
+Next, [edit a note together](/docs/folio-together) and resolve overlapping drafts.

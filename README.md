@@ -1,6 +1,6 @@
 # Folio
 
-A Markdown notebook built one chapter at a time with [Ze’ev](https://github.com/hegyessy/zev). Chapter 6 adds tags and shareable searches to the Markdown editor. Each save returns to the same address for that note.
+A Markdown notebook built one chapter at a time with [Ze’ev](https://github.com/hegyessy/zev). Chapter 6 adds tags and shareable searches. Its follow-up saves edits after a pause.
 
 Use sample text only. Anyone who can reach this local app can read and change every note. The database holds plain text. Keep it outside the public files and out of version control.
 
@@ -29,11 +29,17 @@ Titles have a 120-character limit. The demo accepts up to 64 KiB of UTF-8 text p
 
 The project CLI and libraries come from Ze’ev 0.15.0. Leave `rebar.lock` in place to use the tested versions.
 
+## Save after a pause
+
+With JavaScript on, changes to the title, tags or body save after two seconds of inactivity. Supply a title first. When using an input method, the timer starts after you finish composing the character. The first save changes the address to the note’s edit page. **Saved** means the server acknowledged your changes. **Save note** sends the same request immediately when idle and opens the reading page unless you keep typing. The ordinary form works without scripts.
+
+Edits made during a save wait for its revision. If another writer saved first or a request has an uncertain outcome, automatic writes stop. Copy the draft and check the notebook in another tab before combining changes. A draft lives in this tab until saved. Closing it early can lose work. This is optimistic concurrency, with no automatic merging of simultaneous edits.
+
 ## Preview a draft
 
-Choose **Preview** to read the unsaved Markdown and **Editor** to keep writing. At 1024 CSS pixels or wider, **Split** shows both views and updates as you type. Narrowing the window returns a split view to the editor. Without JavaScript you can still edit, save and read the formatted note.
+Choose **Preview** to read the current Markdown and **Editor** to keep writing. At 1024 CSS pixels or wider, **Split** shows both views and updates as you type. Narrowing the window returns a split view to the editor. Without JavaScript you can still edit, save and read the formatted note.
 
-The browser sends the draft body to this app for preview. Only the save form writes to SQLite. A failed preview shows source text. See [the rendering policy](MARKDOWN.md).
+The browser sends the draft body to this app for preview. The preview itself never writes. The independent autosave timer still runs while previewing edits. A failed preview shows source text. See [the rendering policy](MARKDOWN.md).
 
 ## Find a note
 
@@ -53,7 +59,7 @@ cd folio-01
 git switch -c my-notes
 ```
 
-Use `chapter-02.1` and `folio-02` for the notebook index, `chapter-03` and `folio-03` for writing, `chapter-04` and `folio-04` for SQLite, `chapter-05` and `folio-05` for Markdown, or `chapter-06` and `folio-06` for search. The [chapter plan](https://github.com/hegyessy/zev/issues/111) tracks the app and its lessons.
+Use `chapter-02.1` and `folio-02` for the notebook index, `chapter-03` and `folio-03` for writing, `chapter-04` and `folio-04` for SQLite, `chapter-05` and `folio-05` for Markdown, `chapter-06` and `folio-06` for search, or `chapter-06.1` and `folio-idle` for autosave. The [chapter plan](https://github.com/hegyessy/zev/issues/111) tracks the app and its lessons.
 
 The draft `tutorial` branch carries the Ze’ev documentation site. To preview it alongside the app, run these commands from the app directory in another terminal.
 

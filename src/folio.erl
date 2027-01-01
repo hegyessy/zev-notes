@@ -71,6 +71,14 @@ preview(#{state := #{form := Form}}) ->
 
 new(Ctx) -> editor(Ctx, 200, #{}).
 
+editor(#{state := #{form := #{~"autosave" := ~"yes"}}}, Status, #{message := Message} = Draft) ->
+    Field = case Draft of
+        #{bad_title := true} -> title;
+        #{bad_body := true} -> body;
+        #{bad_tags := true} -> tags;
+        _ -> null
+    end,
+    receipt(Status, #{message => Message, field => Field});
 editor(#{params := Params} = Ctx, Status, Draft) ->
     {Action, Heading} = case Params of
         #{~"slug" := _} -> {zev_router:path(~"/notes/:slug/edit", Params), ~"Edit note"};
@@ -110,13 +118,18 @@ valid_title(Title) ->
     byte_size(Title) =< 480 andalso zev_model:valid(text, Title) andalso string:trim(Title) =/= <<>> andalso
     string:length(Title) =< 120 andalso binary:match(Title, [~"\n", ~"\r"]) =:= nomatch.
 
+receipt(Status, Data) ->
+    zev_http:header(~"cache-control", ~"no-store", zev_http:json(Status, Data)).
+
+saved(#{state := #{form := #{~"autosave" := ~"yes"}}}, _, {ok, Row}) ->
+    receipt(200, maps:with([slug, revision], Row));
 saved(_, _, {ok, #{slug := Slug}}) ->
     zev_http:redirect(<<"/notes/", Slug/binary>>);
 saved(Ctx, Draft, conflict) ->
     Message = ~"This note changed or was deleted. Copy your draft before reopening the notebook.",
     editor(Ctx, 409, Draft#{message => Message, blocked => true});
 saved(Ctx, Draft, unavailable) ->
-    editor(Ctx, 503, Draft#{message => ~"Save unconfirmed. Check the notebook before retrying."}).
+    editor(Ctx, 503, Draft#{blocked => true, message => ~"Save unconfirmed. Copy this draft and check the notebook."}).
 
 delete(#{state := #{form := Form}} = Ctx) ->
     Slug = zev_http:param(~"slug", Ctx),

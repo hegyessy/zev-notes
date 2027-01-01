@@ -213,3 +213,40 @@ search(Client) ->
         ?assertMatch(#{status := 400}, Bad)
     end || Path <- [~"/?older=0", ~"/?newer=1&older=2", ~"/?q=a&q=b", ~"/?tag=one,two",
                    ~"/?older=9223372036854775808", ~"/?q=%FF"]].
+
+autosave_test() ->
+    with_notebook(fun(Client) ->
+        {New, C1} = form(Client, ~"/new"),
+        Draft = #{~"autosave" => ~"yes", ~"title" => ~"Idle", ~"body" => ~"One",
+                  ~"tags" => ~"Ferry"},
+        {Denied, _} = zev_test:submit(C1, New, Draft#{~"csrf" => ~"wrong"}),
+        ?assertMatch(#{status := 403}, Denied),
+        [begin
+            {Invalid, _} = zev_test:submit(C1, New, Draft#{Field => Bad}),
+            ?assertMatch(#{status := 422}, Invalid),
+            ?assertMatch(#{~"message" := _, ~"field" := Field}, json:decode(zev_test:body(Invalid)))
+        end || {Field, Bad} <- [{~"title", <<>>}, {~"body", <<0>>}, {~"tags", binary:copy(~"x", 33)}]],
+        {Created, C2} = zev_test:submit(C1, New, Draft),
+        ?assertMatch(#{status := 200, headers := #{~"cache-control" := ~"no-store"}}, Created),
+        #{~"slug" := Slug, ~"revision" := Rev} = json:decode(zev_test:body(Created)),
+        {Edit, C3} = form(C2, <<"/notes/", Slug/binary, "/edit">>),
+        {Updated, C4} = zev_test:submit(C3, Edit, Draft#{~"body" => ~"Two", ~"revision" => Rev}),
+        #{~"revision" := Next} = json:decode(zev_test:body(Updated)),
+        ?assertNotEqual(Rev, Next),
+        {Stale, _} = zev_test:submit(C4, Edit, Draft#{~"revision" => Rev}),
+        ?assertMatch(#{status := 409}, Stale),
+        ?assertMatch(#{~"message" := _}, json:decode(zev_test:body(Stale))),
+        ?assertMatch({ok, #{body := ~"Two", tag_text := ~"ferry"}}, folio_notes:find(Slug))
+    end).
+
+unconfirmed_test() ->
+    {ok, _} = application:ensure_all_started(zev_csrf),
+    %% Without a pool, the ordinary form cannot confirm a create.
+    zev_test:with_app(folio, #{request_log => false}, fun(Client) ->
+        {New, Next} = form(Client, ~"/new"),
+        {Page, _} = zev_test:submit(Next, New, #{~"title" => ~"Unsure", ~"body" => ~"My draft"}),
+        ?assertMatch(#{status := 503}, Page),
+        contains(Page, ~"Save unconfirmed"),
+        contains(Page, ~"My draft"),
+        ?assertEqual(nomatch, binary:match(zev_test:body(Page), ~"Save note"))
+    end).

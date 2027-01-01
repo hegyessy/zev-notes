@@ -117,3 +117,6 @@ main > ul > li:has(.tag) a:first-child { padding-bottom: .2rem; }
     align-items: end;
   }
 }
+.save-line { align-items: baseline; gap: .25rem 1rem; }
+#save-status { flex: 1 1 10rem; text-align: right; }
+button:disabled, button[type="submit"][aria-disabled="true"] { cursor: default; opacity: .65; }

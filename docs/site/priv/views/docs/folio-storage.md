@@ -58,3 +58,5 @@ The default file is `data/folio.sqlite3` inside the project. The earlier `bin/ze
 4. Repeat the [two-tab exercise](/docs/folio-writing#check). Check that the second draft stays visible. After the exercise’s final deletion, restart without seeding and try its bookmark again. Expect the missing page.
 
 For a copy you can restore later, read about [database backups](/docs/database-operations).
+
+Continue with [Read and preview Markdown](/docs/folio-markdown) to format the saved text.

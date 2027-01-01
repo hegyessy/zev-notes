@@ -336,7 +336,9 @@ package pins at both steps and exercises navigation with JavaScript disabled
 in `tools/browser/folio_test.ts`. Chapter 3 uses `tools/browser/folio_write_test.ts`
 for two-tab edits, validation and confirmation without scripts. Chapter 4 repeats
 the form checks on SQLite, saves a note, stops the server and opens the saved
-path on a new server. Compare the displayed files with the matching
+path on a new server. Chapter 5 checks the pinned parser and exercises the
+editor and preview at the split threshold in `tools/browser/folio_preview_test.ts`.
+Compare the displayed files with the matching
 chapter tag in the app repository when editing a chapter. Verification uses
 the local package fixture and needs no access to that repository.
 

@@ -1,0 +1,20 @@
+<form action="{{data.action}}" method="post">
+  <input type="hidden" name="csrf" value="{{state.csrf}}">
+  <input type="hidden" name="revision" value="{{data.draft.revision}}">
+  <div class="row">
+    <a class="back" href="/">← Notebook</a>
+    {{^data.draft.blocked}}<button type="submit">Save note</button>{{/data.draft.blocked}}
+  </div>
+  <h1 class="label">{{data.title}}</h1>
+  {{#data.draft.message}}<p id="message" role="alert">{{data.draft.message}}</p>{{/data.draft.message}}
+  <label for="title">Title</label>
+  <input id="title" name="title" required maxlength="120"
+    {{#data.draft.bad_title}}aria-invalid="true" aria-describedby="message"{{/data.draft.bad_title}}
+    value="{{data.draft.title}}">
+  <label for="body">Note</label>
+  <textarea id="body" name="body" rows="10"
+    {{#data.draft.bad_body}}aria-invalid="true"{{/data.draft.bad_body}}
+    aria-describedby="limit{{#data.draft.bad_body}} message{{/data.draft.bad_body}}">
+{{data.draft.body}}</textarea>
+  <small id="limit">Plain text · 64 KiB per note</small>
+</form>

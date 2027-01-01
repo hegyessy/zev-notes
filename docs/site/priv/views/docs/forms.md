@@ -85,6 +85,7 @@ Two tabs changing the same session can produce a 409 conflict. Show the current 
 
 ## Go further {#next}
 
+- [Write and edit notes](/docs/folio-writing) keeps a draft when two tabs save different edits.
 - [Fieldnotes: an ordinary form](/docs/fieldnotes-forms) builds and tests this preferences page.
 - [Sessions](/docs/sessions) covers what a session remembers, expiry and durable storage.
 - [Models](/docs/models#record-form) binds one form to a new or saved record and checks for competing edits.

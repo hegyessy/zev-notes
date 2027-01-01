@@ -1,0 +1,95 @@
+-module(folio).
+-behaviour(zev_app).
+-export([routes/0, config/0, children/0]).
+
+routes() ->
+    [zev:get(~"/", fun index/1),
+     zev:get(~"/notes/:slug", fun show/1)] ++
+    zev_web:group([zev:browser()], [
+        {get, ~"/new", fun new/1},
+        {post, ~"/new", fun save/1},
+        {get, ~"/notes/:slug/edit", fun edit/1},
+        {post, ~"/notes/:slug/edit", fun save/1},
+        {get, ~"/notes/:slug/delete", fun confirm/1},
+        {post, ~"/notes/:slug/delete", fun delete/1}
+    ]).
+
+config() ->
+    #{views => #{layout => ~"layouts/site"}, error_handler => #{404 => ~"404"},
+      sessions => #{store => memory, origin => development, form => #{max_bytes => 1048576}}}.
+
+children() -> [#{id => folio_notes, start => {folio_notes, start_link, []}}].
+
+index(Ctx) ->
+    case folio_notes:all() of
+        {ok, Notes} -> zev:render(Ctx, ~"home", #{title => ~"Notebook", notes => Notes});
+        unavailable -> busy()
+    end.
+
+show(Ctx) -> display(Ctx, ~"note").
+edit(Ctx) -> display(Ctx, ~"editor").
+confirm(Ctx) -> display(Ctx, ~"delete").
+
+display(Ctx, Template) ->
+    case folio_notes:find(zev_http:param(~"slug", Ctx)) of
+        {ok, Note} when Template =:= ~"editor" -> editor(Ctx, 200, Note);
+        {ok, #{title := Name} = Note} when Template =:= ~"delete" ->
+            zev:render(Ctx, Template, Note#{title => <<"Delete “"/utf8, Name/binary, "”?"/utf8>>});
+        {ok, Note} -> zev:render(Ctx, Template, Note);
+        not_found -> zev:render(Ctx, 404, ~"404", #{title => ~"Page not found"});
+        unavailable -> busy()
+    end.
+
+new(Ctx) -> editor(Ctx, 200, #{}).
+
+editor(#{params := Params} = Ctx, Status, Draft) ->
+    {Action, Heading} = case Params of
+        #{~"slug" := _} -> {zev_router:path(~"/notes/:slug/edit", Params), ~"Edit note"};
+        _ -> {~"/new", ~"New note"}
+    end,
+    zev:render(Ctx, Status, ~"editor", #{title => Heading, action => Action, draft => Draft}).
+
+save(#{state := #{form := Form}, params := Params} = Ctx) ->
+    Title = maps:get(~"title", Form, <<>>),
+    Body = binary:replace(maps:get(~"body", Form, <<>>), ~"\r\n", ~"\n", [global]),
+    Revision = maps:get(~"revision", Form, <<>>),
+    Draft = #{title => Title, body => Body, revision => Revision},
+    case {valid_title(Title), maps:is_key(~"body", Form) andalso byte_size(Body) =< 65536} of
+        {false, _} ->
+            editor(Ctx, 422, Draft#{bad_title => true, message => ~"Enter a title of 1 to 120 characters."});
+        {_, false} ->
+            editor(Ctx, 422, Draft#{bad_body => true, message => ~"Include a note body of up to 64 KiB."});
+        {true, true} ->
+            Fields = #{title => string:trim(Title), body => Body, date => today()},
+            Result = case Params of
+                #{~"slug" := Slug} -> folio_notes:update(Slug, Revision, Fields);
+                _ -> folio_notes:create(Fields)
+            end,
+            saved(Ctx, Draft, Result)
+    end.
+
+valid_title(Title) ->
+    byte_size(Title) =< 480 andalso string:trim(Title) =/= <<>> andalso
+    string:length(Title) =< 120 andalso binary:match(Title, [~"\n", ~"\r"]) =:= nomatch.
+
+saved(_, _, {ok, #{slug := Slug}}) ->
+    zev_http:redirect(<<"/notes/", Slug/binary>>);
+saved(Ctx, Draft, conflict) ->
+    Message = ~"This note changed or was deleted. Copy your draft before reopening the notebook.",
+    editor(Ctx, 409, Draft#{message => Message, blocked => true});
+saved(Ctx, Draft, unavailable) ->
+    editor(Ctx, 503, Draft#{message => ~"Save unconfirmed. Check the notebook before retrying."}).
+
+delete(#{state := #{form := Form}} = Ctx) ->
+    Slug = zev_http:param(~"slug", Ctx),
+    case folio_notes:delete(Slug, maps:get(~"revision", Form, <<>>)) of
+        ok -> zev_http:redirect(~"/");
+        conflict -> zev:render(Ctx, 409, ~"delete", #{title => ~"Note changed", blocked => true});
+        unavailable -> busy()
+    end.
+
+busy() -> zev_http:text(503, ~"Notebook unavailable. Please try again.").
+
+today() ->
+    {{Year, Month, Day}, _} = calendar:universal_time(),
+    iolist_to_binary(io_lib:format("~4..0B-~2..0B-~2..0B", [Year, Month, Day])).

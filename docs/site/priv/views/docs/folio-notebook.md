@@ -45,3 +45,5 @@ Run `bin/zev test` from `folio/`. Expect the notebook test to pass. Run `bin/zev
 3. Visit [a missing note](http://127.0.0.1:4000/notes/missing). Follow **Go back home** to return to the index.
 
 Type `q().` at the Erlang prompt to stop. For practice, change a title in `notes/0` and update the matching test. Restart the server. Your old bookmark should still work because you kept the slug.
+
+Continue with [Write and edit notes](/docs/folio-writing) to change the notebook from your browser.

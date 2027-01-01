@@ -1,6 +1,6 @@
 # Folio
 
-A Markdown notebook built one chapter at a time with [Ze’ev](https://github.com/hegyessy/zev). Chapter 4 saves notes in a local SQLite file. Notes are plain text. Each save returns to the same address for that note.
+A Markdown notebook built one chapter at a time with [Ze’ev](https://github.com/hegyessy/zev). Chapter 5 stores Markdown source in SQLite and formats it for reading. Each save returns to the same address for that note.
 
 Use sample text only. Anyone who can reach this local app can read and change every note. The database holds plain text. Keep it outside the public files and out of version control.
 
@@ -29,6 +29,12 @@ Titles have a 120-character limit. The demo accepts up to 64 KiB of UTF-8 text p
 
 The project CLI and libraries come from Ze’ev 0.15.0. Leave `rebar.lock` in place to use the tested versions.
 
+## Preview a draft
+
+Choose **Preview** to read the unsaved Markdown and **Editor** to keep writing. At 1024 CSS pixels or wider, **Split** shows both views and updates as you type. Narrowing the window returns a split view to the editor. Without JavaScript you can still edit, save and read the formatted note.
+
+The browser sends the draft body to this app for preview. Only the save form writes to SQLite. A failed preview shows source text. See [the rendering policy](MARKDOWN.md).
+
 ## Work through the chapters
 
 For a particular checkpoint, clone the tag into a new folder. From your projects folder, run
@@ -39,7 +45,7 @@ cd folio-01
 git switch -c my-notes
 ```
 
-Use `chapter-02.1` and `folio-02` for the notebook index, `chapter-03` and `folio-03` for writing, or `chapter-04` and `folio-04` for SQLite. The [chapter plan](https://github.com/hegyessy/zev/issues/111) tracks the app and its lessons.
+Use `chapter-02.1` and `folio-02` for the notebook index, `chapter-03` and `folio-03` for writing, `chapter-04` and `folio-04` for SQLite, or `chapter-05` and `folio-05` for Markdown. The [chapter plan](https://github.com/hegyessy/zev/issues/111) tracks the app and its lessons.
 
 The draft `tutorial` branch carries the Ze’ev documentation site. To preview it alongside the app, run these commands from the app directory in another terminal.
 

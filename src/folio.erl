@@ -8,6 +8,7 @@ routes() ->
     zev_web:group([zev:browser()], [
         {get, ~"/new", fun new/1},
         {post, ~"/new", fun save/1},
+        {post, ~"/preview", fun preview/1},
         {get, ~"/notes/:slug/edit", fun edit/1},
         {post, ~"/notes/:slug/edit", fun save/1},
         {get, ~"/notes/:slug/delete", fun confirm/1},
@@ -38,10 +39,30 @@ display(Ctx, Template) ->
         {ok, Note} when Template =:= ~"editor" -> editor(Ctx, 200, Note);
         {ok, #{title := Name} = Note} when Template =:= ~"delete" ->
             zev:render(Ctx, Template, Note#{title => <<"Delete “"/utf8, Name/binary, "”?"/utf8>>});
-        {ok, Note} -> zev:render(Ctx, Template, Note);
+        {ok, Note} -> zev:render(Ctx, Template, reading(Note));
         not_found -> zev:render(Ctx, 404, ~"404", #{title => ~"Page not found"});
         unavailable -> busy()
     end.
+
+reading(#{body := Body} = Note) ->
+    case formatted(Body) of
+        #{html := Html} -> Note#{html => {zev_html, Html}};
+        Other -> maps:merge(Note, Other)
+    end.
+
+formatted(Body) ->
+    case folio_markdown:render(Body) of
+        {ok, Html} -> #{html => Html};
+        fallback -> #{fallback => true}
+    end.
+
+preview(#{state := #{form := Form}}) ->
+    Body = source(Form),
+    Response = case valid_body(Form, Body) of
+        true -> zev_http:json(formatted(Body));
+        false -> zev_http:json(422, #{fallback => true})
+    end,
+    zev_http:header(~"cache-control", ~"no-store", Response).
 
 new(Ctx) -> editor(Ctx, 200, #{}).
 
@@ -54,11 +75,10 @@ editor(#{params := Params} = Ctx, Status, Draft) ->
 
 save(#{state := #{form := Form}, params := Params} = Ctx) ->
     Title = maps:get(~"title", Form, <<>>),
-    Body = binary:replace(maps:get(~"body", Form, <<>>), ~"\r\n", ~"\n", [global]),
+    Body = source(Form),
     Revision = maps:get(~"revision", Form, <<>>),
     Draft = #{title => Title, body => Body, revision => Revision},
-    case {valid_title(Title), maps:is_key(~"body", Form) andalso
-                             byte_size(Body) =< 65536 andalso zev_model:valid(text, Body)} of
+    case {valid_title(Title), valid_body(Form, Body)} of
         {false, _} ->
             editor(Ctx, 422, Draft#{bad_title => true, message => ~"Enter a title of 1 to 120 characters without line breaks or null characters."});
         {_, false} ->
@@ -71,6 +91,12 @@ save(#{state := #{form := Form}, params := Params} = Ctx) ->
             end,
             saved(Ctx, Draft, Result)
     end.
+
+source(Form) ->
+    binary:replace(maps:get(~"body", Form, <<>>), ~"\r\n", ~"\n", [global]).
+
+valid_body(Form, Body) ->
+    maps:is_key(~"body", Form) andalso byte_size(Body) =< 65536 andalso zev_model:valid(text, Body).
 
 valid_title(Title) ->
     byte_size(Title) =< 480 andalso zev_model:valid(text, Title) andalso string:trim(Title) =/= <<>> andalso

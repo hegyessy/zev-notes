@@ -1,11 +1,14 @@
-<form action="{{data.action}}" method="post">
+<form action="{{data.action}}" method="post" autocomplete="off">
   <input type="hidden" name="csrf" value="{{state.csrf}}">
   <input type="hidden" name="revision" value="{{data.draft.revision}}">
   <div class="row">
     <a class="back" href="/">← Notebook</a>
     {{^data.draft.blocked}}<button type="submit">Save note</button>{{/data.draft.blocked}}
   </div>
-  <h1 class="label">{{data.title}}</h1>
+  <div class="row save-line">
+    <h1 class="label">{{data.title}}</h1>
+    <small id="save-status" role="status"></small>
+  </div>
   {{#data.draft.message}}<p id="message" role="alert">{{data.draft.message}}</p>{{/data.draft.message}}
   <div class="metadata">
     <div>
@@ -38,9 +41,10 @@
       <small id="limit">Markdown · 64 KiB per note</small>
     </div>
     <section id="reading" aria-label="Markdown preview" hidden>
-        <small>Preview</small>
-        <div class="prose" id="preview" tabindex="0"></div>
+      <small>Preview</small>
+      <div class="prose" id="preview" tabindex="0"></div>
     </section>
   </div>
 </form>
-{{#assets.prefix}}<script type="module" src="{{#asset}}preview.js{{/asset}}"></script>{{/assets.prefix}}
+{{#assets.prefix}}<script type="module" src="{{#asset}}preview.js{{/asset}}"></script>
+<script type="module" src="{{#asset}}autosave.js{{/asset}}"></script>{{/assets.prefix}}

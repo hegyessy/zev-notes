@@ -10,4 +10,4 @@ if [ -t 0 ]; then
   trap 'exit 1' HUP INT TERM
   stty -echo
 fi
-erl -noshell -pa _build/default/lib/*/ebin -s folio_writer main -s init stop -extra "$1"
+erl +Bd -noshell -pa _build/default/lib/*/ebin -s folio_writer main -s init stop -extra "$1"

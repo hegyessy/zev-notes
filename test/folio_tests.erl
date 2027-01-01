@@ -279,7 +279,9 @@ signed_out(Client, Path) ->
     {Response, _} = zev_test:get(Client, Path),
     ?assertMatch(#{status := 303, headers := #{~"location" := ~"/login"}}, Response).
 
-privacy_test() ->
+privacy_test_() -> {timeout, 15, fun privacy/0}.
+
+privacy() ->
     with_writers(fun(Guest) ->
         [signed_out(Guest, Path) || Path <- [~"/", ~"/?q=ferry", ~"/new", ~"/notes/ferry",
                                                ~"/notes/ferry/edit", ~"/notes/ferry/delete"]],

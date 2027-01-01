@@ -1,6 +1,10 @@
-<h1>{{data.title}}</h1>
+<div class="row">
+  <h1>{{data.title}}</h1>
+  <a href="/new">New note</a>
+</div>
 <ul role="list">
   {{#data.notes}}
   <li><a href="/notes/{{slug}}"><span>{{title}}</span><small>{{date}}</small></a></li>
   {{/data.notes}}
 </ul>
+{{^data.notes}}<p>Your notebook is empty.</p>{{/data.notes}}

@@ -1,0 +1,17 @@
+{{#data.blocked}}
+  <h1>Note changed</h1>
+  <p role="alert">The note changed or was already deleted. Nothing was removed.</p>
+  <a href="/">Back to notebook</a>
+{{/data.blocked}}
+{{^data.blocked}}
+  <h1>{{data.title}}</h1>
+  <p>This removes the note for everyone using this notebook.</p>
+  <form action="/notes/{{data.slug}}/delete" method="post">
+    <input type="hidden" name="csrf" value="{{state.csrf}}">
+    <input type="hidden" name="revision" value="{{data.revision}}">
+    <div class="row">
+      <a href="/notes/{{data.slug}}">Cancel</a>
+      <button type="submit">Delete note</button>
+    </div>
+  </form>
+{{/data.blocked}}

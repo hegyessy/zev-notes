@@ -1,6 +1,6 @@
 # Folio
 
-A Markdown notebook built one chapter at a time with [Ze’ev](https://github.com/hegyessy/zev). Chapter 7 gives each writer a private notebook. Sign in to write, search or preview a note.
+A Markdown notebook built one chapter at a time with [Ze’ev](https://github.com/hegyessy/zev). Chapter 8 adds a Live preview beside the private editor. Sign in to write, search or preview a note.
 
 Use sample text on a trusted computer. SQLite stores notes in plain text and browser history can include titles, URLs and searches. Anyone with access to the files or the operator terminal can read the database. This is a loopback tutorial with in-memory sessions and no sign-in throttling or password recovery. Keep it off public networks.
 
@@ -47,7 +47,7 @@ Edits made during a save wait for its revision. If another writer saved first or
 
 Choose **Preview** to read the current Markdown and **Editor** to keep writing. At 1024 CSS pixels or wider, **Split** shows both views and updates as you type. Narrowing the window returns a split view to the editor. Without JavaScript you can still edit, save and read the formatted note.
 
-The browser sends the draft body to this app for preview. The preview itself never writes. The independent autosave timer still runs while previewing edits. A failed preview shows source text. See [the rendering policy](MARKDOWN.md).
+The browser sends a numbered copy of the draft body to a Ze’ev Live component. The visible textarea stays in the save form. If Live is unavailable or takes over 1.5 seconds, the editor uses the read-only HTTP preview. An explicit end to the Live session clears the preview. Copy any unsaved text before signing in again. The preview itself never writes. The independent autosave timer still runs while previewing edits. A failed preview shows source text. See [the rendering policy](MARKDOWN.md).
 
 ## Find a note
 
@@ -65,7 +65,7 @@ cd folio-01
 git switch -c my-notes
 ```
 
-Use `chapter-02.1` and `folio-02` for the notebook index, `chapter-03` and `folio-03` for writing, `chapter-04` and `folio-04` for SQLite, `chapter-05` and `folio-05` for Markdown, `chapter-06` and `folio-06` for search, `chapter-06.1` and `folio-idle` for autosave, or `chapter-07` and `folio-private` for private notebooks. The [chapter plan](https://github.com/hegyessy/zev/issues/111) tracks the app and its lessons.
+Use `chapter-02.1` and `folio-02` for the notebook index, `chapter-03` and `folio-03` for writing, `chapter-04` and `folio-04` for SQLite, `chapter-05` and `folio-05` for Markdown, `chapter-06` and `folio-06` for search, `chapter-06.1` and `folio-idle` for autosave, `chapter-07` and `folio-private` for private notebooks, or `chapter-08` and `folio-live` for Live preview. The [chapter plan](https://github.com/hegyessy/zev/issues/111) tracks the app and its lessons.
 
 The draft `tutorial` branch carries the Ze’ev documentation site. To preview it alongside the app, run these commands from the app directory in another terminal.
 

@@ -8,7 +8,7 @@ with_notebook(Test) ->
     with_writers(fun(Client) -> Test(login(Client, ~"owner")) end).
 
 with_writers(Test) ->
-    {ok, _} = application:ensure_all_started(zev_csrf),
+    {ok, _} = application:ensure_all_started(zev_live),
     with_file(fun(File) ->
         with_store(File, fun(Store) ->
             ok = zev_store:migrate(Store),
@@ -286,6 +286,11 @@ privacy() ->
         [signed_out(Guest, Path) || Path <- [~"/", ~"/?q=ferry", ~"/new", ~"/notes/ferry",
                                                ~"/notes/ferry/edit", ~"/notes/ferry/delete"]],
         {Login, Anon} = form(Guest, ~"/login"),
+        {NoLive, _} = zev_test:request(Anon, post, ~"/new", #{
+            headers => #{~"origin" => zev_test:origin(Anon), ~"x-csrf-token" => token(Login),
+                         ~"content-type" => ~"application/json", ~"x-zev-live" => ~"components"},
+            body => json:encode(#{op => ~"connect", document => ~"guest", regions => [~"main"]})}),
+        ?assertMatch(#{status := 403}, NoLive),
         {Wrong, _} = zev_test:submit(Anon, Login, #{~"username" => ~"owner", ~"password" => password(~"lee")}),
         {Unknown, _} = zev_test:submit(Anon, Login, #{~"username" => ~"who", ~"password" => password(~"lee")}),
         ?assertMatch(#{status := 422}, Wrong),
@@ -367,3 +372,14 @@ writer_test() ->
             ?assertEqual(error, folio_writer:verify(Row, password(Name)))
         end)
     end).
+
+preview_test() ->
+    {ok, Initial} = folio_preview:mount(#{}),
+    Fields = #{~"body" => ~"**Ink** <script>", ~"ticket" => ~"42"},
+    {ok, {42, Html} = Result} = folio_preview:handle_event(~"preview", Fields, Initial),
+    ?assertNotEqual(nomatch, binary:match(Html, ~"<strong>Ink</strong>")),
+    ?assertEqual(nomatch, binary:match(Html, ~"<script>")),
+    ?assert(iolist_size(folio_preview:render(Result)) < 262144),
+    [ ?assertEqual({ok, Result}, folio_preview:handle_event(~"preview", Bad, Result)) ||
+        Bad <- [Fields#{~"ticket" => ~"<"}, Fields#{~"body" => [~"x", ~"y"]},
+                Fields#{~"body" => binary:copy(~"x", 65537)}] ].

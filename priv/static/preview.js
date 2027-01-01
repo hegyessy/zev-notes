@@ -6,14 +6,45 @@ const wide = matchMedia('(min-width: 1024px)');
 let mode = 'editor';
 let timer;
 let request;
+// Ignore late replies after the writer has moved on to a newer draft.
+let ticket = 0;
+let composing = false;
+const live = document.querySelector('#formatter [data-zev-live]');
+
+function useLive(source) {
+  if (live?.dataset.zevState !== 'connected') return false;
+  const copy = live.querySelector('#copy');
+  if (!copy || new TextEncoder().encode(source).length > 65536) return false;
+  live.querySelector('#ticket').value = String(ticket);
+  copy.value = source;
+  copy.dispatchEvent(new Event('input', { bubbles: true }));
+  return true;
+}
+
+live?.addEventListener('zev:updated', () => {
+  const result = live.querySelector('[data-ticket]');
+  if (!result || result.dataset.ticket !== String(ticket) || mode === 'editor' || composing) return;
+  clearTimeout(timer);
+  request?.abort();
+  request = null;
+  preview.replaceChildren(...result.cloneNode(true).childNodes);
+  message.textContent = '';
+});
+
+live?.addEventListener('zev:ended', () => {
+  cancel();
+  preview.replaceChildren();
+  message.textContent = 'Live preview ended. Copy your draft before reloading.';
+});
 
 function cancel() {
+  ticket++;
   clearTimeout(timer);
   request?.abort();
   request = null;
 }
 
-async function refresh() {
+function refresh() {
   cancel();
   const source = draft.value;
   if (!source) {
@@ -21,6 +52,16 @@ async function refresh() {
     preview.replaceChildren();
     return;
   }
+  if (composing) return;
+  if (useLive(source)) {
+    timer = setTimeout(() => fallback(source), 1500);
+  } else {
+    fallback(source);
+  }
+}
+
+// A disconnected stream or a slow response must never block the editor.
+async function fallback(source) {
   const current = request = new AbortController();
   const timeout = setTimeout(() => current.abort(), 5000);
   try {
@@ -78,12 +119,17 @@ function layout() {
 }
 wide.addEventListener('change', layout);
 layout();
+draft.addEventListener('compositionstart', () => {
+  composing = true;
+  cancel();
+});
 draft.addEventListener('input', event => {
   if (mode !== 'split') return;
   cancel();
-  if (!event.isComposing) timer = setTimeout(refresh, 250);
+  if (!composing && !event.isComposing) timer = setTimeout(refresh, 250);
 });
 draft.addEventListener('compositionend', () => {
+  composing = false;
   if (mode === 'split') refresh();
 });
 modes.hidden = false;

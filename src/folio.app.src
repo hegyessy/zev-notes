@@ -3,6 +3,6 @@
     {vsn, "0.1.0"},
     {modules, []},
     {registered, []},
-    {applications, [kernel, stdlib, zev]},
+    {applications, [zev_csrf, zev_session, kernel, stdlib, zev]},
     {mod, {zev_application, folio}}
 ]}.

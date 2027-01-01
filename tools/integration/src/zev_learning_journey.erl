@@ -206,7 +206,33 @@ folio(Root, Journey, Env, Version) ->
             [{"ZEV_TEST_BASE", Base}, {"FOLIO_UPGRADE", Legacy}, {"FOLIO_SHOTS", false} | Env], 90000)])
          || Script <- ["folio_live_test.ts", "folio_private_test.ts"]]
     end),
-    ct:pal("Passed Folio chapters 1 to 8 from the displayed files.").
+    Channels = zev_tool_guide:sample(Root, "folio_share_dependency"),
+    ok = zev_tool_files:replace(Config, ~"{deps, [", ["{deps, [", Channels]),
+    copy(Root, App, [{"folio_share_app", "src/folio.erl"},
+        {"folio_share_apps", "src/folio.app.src"},
+        {"folio_share_access", "src/folio_access.erl"},
+        {"folio_share_model", "src/folio_share.erl"},
+        {"folio_share_store", "src/folio_notes.erl"},
+        {"folio_share_room", "src/folio_room.erl"},
+        {"folio_share_people", "src/folio_people.erl"},
+        {"folio_share_view", "priv/views/sharing.mustache"},
+        {"folio_share_layout", "priv/views/layouts/site.mustache"},
+        {"folio_share_home", "priv/views/home.mustache"},
+        {"folio_share_note", "priv/views/note.mustache"},
+        {"folio_share_editor", "priv/views/editor.mustache"},
+        {"folio_share_delete", "priv/views/delete.mustache"},
+        {"folio_share_css", "priv/static/site.css"},
+        {"folio_share_autosave", "priv/static/autosave.js"},
+        {"folio_share_preview", "priv/static/preview.js"},
+        {"folio_share_tests", "test/folio_tests.erl"}]),
+    folio_build(App, Env, Version),
+    commands(Root, "folio_migrate", App, Env),
+    development_server(App, Env, "/login", ~"Open notebook", fun(_, _, Base) ->
+        [ct:pal("~ts", [zev_tool_browser:run(Root, Script, ["-A"], Root,
+            [{"ZEV_TEST_BASE", Base}, {"FOLIO_UPGRADE", Legacy}, {"FOLIO_SHOTS", false} | Env], 90000)])
+         || Script <- ["folio_private_test.ts", "folio_live_test.ts", "folio_share_test.ts"]]
+    end),
+    ct:pal("Passed Folio chapters 1 to 9 from the displayed files.").
 
 folio_writer(App, Env, <<"sh bin/writer ", Name/binary>> = Line) ->
     Command = string:lexemes(binary_to_list(Line), " "),

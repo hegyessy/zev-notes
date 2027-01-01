@@ -52,3 +52,5 @@ Run `bin/zev build`, then `bin/zev test`. Expect ten tests to pass. Start `bin/z
 4. Check the notebook in another tab. There should be no new note. Now give the draft a title, wait for **Saved** and refresh the other tab. One new note should appear.
 
 Without JavaScript, **Save note** still opens the formatted page. Stop the server with `q().` when finished.
+
+Next, [share a notebook](/docs/folio-sharing) with another writer.

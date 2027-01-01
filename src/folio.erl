@@ -1,6 +1,6 @@
 -module(folio).
 -behaviour(zev_app).
--export([routes/0, config/0, children/0]).
+-export([routes/0, config/0, children/0, database/0]).
 
 routes() ->
     [zev:get(~"/", fun index/1),
@@ -18,7 +18,10 @@ config() ->
     #{views => #{layout => ~"layouts/site"}, error_handler => #{404 => ~"404"},
       sessions => #{store => memory, origin => development, form => #{max_bytes => 1048576}}}.
 
-children() -> [#{id => folio_notes, start => {folio_notes, start_link, []}}].
+database() ->
+    {zev_store, (folio_notes:options())#{seed => fun folio_notes:seed/1}}.
+
+children() -> [zev_pool:child_spec(folio_notes, folio_notes:options())].
 
 index(Ctx) ->
     case folio_notes:all() of
@@ -54,11 +57,12 @@ save(#{state := #{form := Form}, params := Params} = Ctx) ->
     Body = binary:replace(maps:get(~"body", Form, <<>>), ~"\r\n", ~"\n", [global]),
     Revision = maps:get(~"revision", Form, <<>>),
     Draft = #{title => Title, body => Body, revision => Revision},
-    case {valid_title(Title), maps:is_key(~"body", Form) andalso byte_size(Body) =< 65536} of
+    case {valid_title(Title), maps:is_key(~"body", Form) andalso
+                             byte_size(Body) =< 65536 andalso zev_model:valid(text, Body)} of
         {false, _} ->
-            editor(Ctx, 422, Draft#{bad_title => true, message => ~"Enter a title of 1 to 120 characters."});
+            editor(Ctx, 422, Draft#{bad_title => true, message => ~"Enter a title of 1 to 120 characters without line breaks or null characters."});
         {_, false} ->
-            editor(Ctx, 422, Draft#{bad_body => true, message => ~"Include a note body of up to 64 KiB."});
+            editor(Ctx, 422, Draft#{bad_body => true, message => ~"Include a note body up to 64 KiB without null characters."});
         {true, true} ->
             Fields = #{title => string:trim(Title), body => Body, date => today()},
             Result = case Params of
@@ -69,7 +73,7 @@ save(#{state := #{form := Form}, params := Params} = Ctx) ->
     end.
 
 valid_title(Title) ->
-    byte_size(Title) =< 480 andalso string:trim(Title) =/= <<>> andalso
+    byte_size(Title) =< 480 andalso zev_model:valid(text, Title) andalso string:trim(Title) =/= <<>> andalso
     string:length(Title) =< 120 andalso binary:match(Title, [~"\n", ~"\r"]) =:= nomatch.
 
 saved(_, _, {ok, #{slug := Slug}}) ->

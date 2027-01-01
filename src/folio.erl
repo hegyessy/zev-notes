@@ -32,6 +32,7 @@ notebook(Base) ->
         {get, ~"/notes/:slug/edit", Edit, fun edit/1},
         {post, ~"/notes/:slug/edit", Edit, fun save/1}
     ]) ++ [
+        {post, ~"/notes/:slug/current", Edit, fun current/1},
         {post, ~"/preview", Edit, fun preview/1},
         {get, ~"/notes/:slug/delete", Delete, fun confirm/1},
         {post, ~"/notes/:slug/delete", Delete, fun delete/1}
@@ -119,6 +120,16 @@ editor(#{params := Params} = Ctx, Status, Draft) ->
     end,
     zev:render(Ctx, Status, ~"editor", #{title => Heading, action => path(Ctx, Action), draft => Draft}).
 
+%% Read only after a hint. A repeated hint costs no note payload.
+current(#{state := #{form := Form}} = Ctx) ->
+    Seen = maps:get(~"revision", Form, <<>>),
+    case folio_notes:current(scope(Ctx), zev_http:param(~"slug", Ctx)) of
+        {ok, #{revision := Seen}} -> receipt(200, #{revision => Seen});
+        {ok, Row} -> receipt(200, maps:with([title, tag_text, body, revision], Row));
+        not_found -> missing(Ctx);
+        unavailable -> busy()
+    end.
+
 save(#{state := #{form := Form}, params := Params} = Ctx) ->
     Title = maps:get(~"title", Form, <<>>),
     Body = source(Form),
@@ -138,7 +149,12 @@ save(#{state := #{form := Form}, params := Params} = Ctx) ->
                 #{~"slug" := Slug} -> folio_notes:update(scope(Ctx), Slug, Revision, Fields);
                 _ -> folio_notes:create(scope(Ctx), Fields)
             end,
-            saved(Ctx, Draft, Result)
+            case Result of
+                {ok, Row} ->
+                    folio_room:edited(scope(Ctx)),
+                    saved(Ctx, Draft, {ok, Row#{tag_text => iolist_to_binary(lists:join(~", ", Tags))}});
+                _ -> saved(Ctx, Draft, Result)
+            end
     end.
 
 source(Form) ->
@@ -155,7 +171,7 @@ receipt(Status, Data) ->
     zev_http:header(~"cache-control", ~"no-store", zev_http:json(Status, Data)).
 
 saved(#{state := #{form := #{~"autosave" := ~"yes"}}}, _, {ok, Row}) ->
-    receipt(200, maps:with([slug, revision], Row));
+    receipt(200, maps:with([slug, revision, title, tag_text], Row));
 saved(Ctx, _, {ok, #{slug := Slug}}) ->
     zev_http:redirect(path(Ctx, <<"/notes/", Slug/binary>>));
 saved(Ctx, Draft, not_found) ->
@@ -170,7 +186,9 @@ saved(Ctx, Draft, unavailable) ->
 delete(#{state := #{form := Form}} = Ctx) ->
     Slug = zev_http:param(~"slug", Ctx),
     case folio_notes:delete(scope(Ctx), Slug, maps:get(~"revision", Form, <<>>)) of
-        ok -> zev_http:redirect(path(Ctx, ~"/"));
+        ok ->
+            folio_room:edited(scope(Ctx)),
+            zev_http:redirect(path(Ctx, ~"/"));
         not_found -> missing(Ctx);
         conflict -> zev:render(Ctx, 409, ~"delete", #{title => ~"Note changed", blocked => true});
         unavailable -> busy()

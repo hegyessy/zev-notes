@@ -448,3 +448,31 @@ act(Name, Form) ->
 
 action(#{'__meta__' := #{revision := Rev}}, Action, Peer) ->
     #{~"action" => Action, ~"peer" => Peer, ~"revision" => Rev}.
+
+current_test() ->
+    with_writers(fun(Guest) ->
+        Owner = login(Guest, ~"owner"),
+        Lee = login(Guest, ~"lee"),
+        {Edit, _} = form(Owner, ~"/notes/ferry/edit"),
+        Read = Edit#{action => ~"/notes/ferry/current"},
+        {Reply, _} = zev_test:submit(Owner, Read, #{~"revision" => ~"old"}),
+        ?assertMatch(#{status := 200, headers := #{~"cache-control" := ~"no-store"}}, Reply),
+        #{~"revision" := R, ~"title" := ~"Before the ferry", ~"body" := _, ~"tag_text" := _}
+            = json:decode(zev_test:body(Reply)),
+        {Same, _} = zev_test:submit(Owner, Read, #{~"revision" => R}),
+        ?assertEqual(#{~"revision" => R}, json:decode(zev_test:body(Same))),
+        {Bad, _} = zev_test:submit(Owner, Read, #{~"csrf" => ~"wrong"}),
+        ?assertMatch(#{status := 403}, Bad),
+        {New, _} = form(Lee, ~"/new"),
+        Shared = New#{action => ~"/books/owner/notes/ferry/current"},
+        {ok, Offer} = act(~"owner", #{~"action" => ~"invite", ~"peer" => ~"lee", ~"role" => ~"reader"}),
+        {ok, Member} = act(~"lee", action(Offer, ~"accept", ~"owner")),
+        {Reader, _} = zev_test:submit(Lee, Shared, #{}),
+        ?assertMatch(#{status := 404}, Reader),
+        {ok, Editor} = act(~"owner", action(Member, ~"editor", ~"lee")),
+        {Allowed, _} = zev_test:submit(Lee, Shared, #{}),
+        ?assertEqual(zev_test:body(Reply), zev_test:body(Allowed)),
+        ok = act(~"owner", action(Editor, ~"revoke", ~"lee")),
+        {Denied, _} = zev_test:submit(Lee, Shared, #{}),
+        ?assertMatch(#{status := 404}, Denied)
+    end).

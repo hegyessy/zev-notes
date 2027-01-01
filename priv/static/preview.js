@@ -126,6 +126,12 @@ function layout() {
 }
 wide.addEventListener('change', layout);
 layout();
+draft.addEventListener('folio:remote', () => {
+  if (!ended && mode !== 'editor') refresh();
+});
+draft.addEventListener('folio:compare', () => {
+  if (mode === 'preview') select('editor');
+});
 draft.addEventListener('compositionstart', () => {
   composing = true;
   cancel();

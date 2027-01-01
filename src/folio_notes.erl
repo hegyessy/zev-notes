@@ -1,5 +1,5 @@
 -module(folio_notes).
--export([options/0, seed/1, page/2, find/2, create/2, update/4, delete/3]).
+-export([options/0, seed/1, page/2, find/2, current/2, create/2, update/4, delete/3]).
 
 options() ->
     File = case os:getenv("ZEV_DATABASE", "") of
@@ -25,20 +25,26 @@ seed(Store, [#{slug := Slug} = Sample | Rest], Rank) ->
     end.
 
 page(Scope, Filters) ->
-    read(Scope, fun(View, Owner) -> folio_search:page(View, Owner, Filters) end).
+    read(Scope, read, fun(View, Owner) -> folio_search:page(View, Owner, Filters) end).
 
 find(Scope, Slug) ->
-    read(Scope, fun(View, Owner) ->
+    find(Scope, Slug, read).
+
+current(Scope, Slug) ->
+    find(Scope, Slug, edit).
+
+find(Scope, Slug, Need) ->
+    read(Scope, Need, fun(View, Owner) ->
         maybe
             {ok, Row} ?= lookup(View, Owner, Slug),
             {ok, folio_tag:present(Row, <<>>)}
         end
     end).
 
-read(Scope, Fun) ->
+read(Scope, Need, Fun) ->
     run(fun(Store) ->
         zev_store:snapshot(Store, fun(View) ->
-            folio_access:with_book(View, Scope, read, fun(Owner) -> Fun(View, Owner) end)
+            folio_access:with_book(View, Scope, Need, fun(Owner) -> Fun(View, Owner) end)
         end)
     end).
 

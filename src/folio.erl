@@ -3,9 +3,14 @@
 -export([routes/0, config/0, children/0, database/0]).
 
 routes() ->
-    [zev:get(~"/", fun index/1),
-     zev:get(~"/notes/:slug", fun show/1)] ++
     zev_web:group([zev:browser()], [
+        {get, ~"/login", fun folio_auth:login/1},
+        {post, ~"/login", fun folio_auth:sign_in/1}
+    ]) ++
+    zev_web:group([zev:browser(), fun folio_auth:require/2], [
+        {post, ~"/logout", fun folio_auth:sign_out/1},
+        {get, ~"/", fun index/1},
+        {get, ~"/notes/:slug", fun show/1},
         {get, ~"/new", fun new/1},
         {post, ~"/new", fun save/1},
         {post, ~"/preview", fun preview/1},
@@ -17,17 +22,21 @@ routes() ->
 
 config() ->
     #{views => #{layout => ~"layouts/site"}, error_handler => #{404 => ~"404"},
-      sessions => #{store => memory, origin => development, form => #{max_bytes => 1048576}}}.
+      sessions => #{store => memory, origin => development,
+                    memory => #{idle_timeout_ms => 1800000, absolute_timeout_ms => 28800000},
+                    form => #{max_bytes => 1048576}}}.
 
 database() ->
     {zev_store, (folio_notes:options())#{seed => fun folio_notes:seed/1}}.
 
 children() -> [zev_pool:child_spec(folio_notes, folio_notes:options())].
 
+writer(#{state := #{writer := Name}}) -> Name.
+
 index(Ctx) ->
     maybe
         {ok, Filters} ?= folio_search:read(Ctx),
-        {ok, Page} ?= folio_notes:page(Filters),
+        {ok, Page} ?= folio_notes:page(writer(Ctx), Filters),
         zev:render(Ctx, ~"home", Page#{title => ~"Notebook"})
     else
         {error, Code, Values} -> zev:render(Ctx, Code, ~"home",
@@ -40,12 +49,12 @@ edit(Ctx) -> display(Ctx, ~"editor").
 confirm(Ctx) -> display(Ctx, ~"delete").
 
 display(Ctx, Template) ->
-    case folio_notes:find(zev_http:param(~"slug", Ctx)) of
+    case folio_notes:find(writer(Ctx), zev_http:param(~"slug", Ctx)) of
         {ok, Note} when Template =:= ~"editor" -> editor(Ctx, 200, Note);
         {ok, #{title := Name} = Note} when Template =:= ~"delete" ->
             zev:render(Ctx, Template, Note#{title => <<"Delete “"/utf8, Name/binary, "”?"/utf8>>});
         {ok, Note} -> zev:render(Ctx, Template, reading(Note));
-        not_found -> zev:render(Ctx, 404, ~"404", #{title => ~"Page not found"});
+        not_found -> missing(Ctx);
         unavailable -> busy()
     end.
 
@@ -102,8 +111,8 @@ save(#{state := #{form := Form}, params := Params} = Ctx) ->
         {true, true, {ok, Tags}} ->
             Fields = #{title => string:trim(Title), body => Body, date => today(), tags => Tags},
             Result = case Params of
-                #{~"slug" := Slug} -> folio_notes:update(Slug, Revision, Fields);
-                _ -> folio_notes:create(Fields)
+                #{~"slug" := Slug} -> folio_notes:update(writer(Ctx), Slug, Revision, Fields);
+                _ -> folio_notes:create(writer(Ctx), Fields)
             end,
             saved(Ctx, Draft, Result)
     end.
@@ -125,19 +134,25 @@ saved(#{state := #{form := #{~"autosave" := ~"yes"}}}, _, {ok, Row}) ->
     receipt(200, maps:with([slug, revision], Row));
 saved(_, _, {ok, #{slug := Slug}}) ->
     zev_http:redirect(<<"/notes/", Slug/binary>>);
+saved(Ctx, Draft, not_found) ->
+    editor(Ctx, 404, Draft#{blocked => true,
+        message => ~"Note unavailable. Copy this draft before reopening the notebook."});
 saved(Ctx, Draft, conflict) ->
-    Message = ~"This note changed or was deleted. Copy your draft before reopening the notebook.",
+    Message = ~"This note changed. Copy your draft before reopening the notebook.",
     editor(Ctx, 409, Draft#{message => Message, blocked => true});
 saved(Ctx, Draft, unavailable) ->
     editor(Ctx, 503, Draft#{blocked => true, message => ~"Save unconfirmed. Copy this draft and check the notebook."}).
 
 delete(#{state := #{form := Form}} = Ctx) ->
     Slug = zev_http:param(~"slug", Ctx),
-    case folio_notes:delete(Slug, maps:get(~"revision", Form, <<>>)) of
+    case folio_notes:delete(writer(Ctx), Slug, maps:get(~"revision", Form, <<>>)) of
         ok -> zev_http:redirect(~"/");
+        not_found -> missing(Ctx);
         conflict -> zev:render(Ctx, 409, ~"delete", #{title => ~"Note changed", blocked => true});
         unavailable -> busy()
     end.
+
+missing(Ctx) -> zev:render(Ctx, 404, ~"404", #{title => ~"Page not found"}).
 
 busy() -> zev_http:text(503, ~"Notebook unavailable. Please try again.").
 

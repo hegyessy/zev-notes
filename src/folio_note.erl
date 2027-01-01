@@ -4,7 +4,9 @@
 
 schema() ->
     #{table => notes,
-      fields => #{slug => #{type => text, required => true, unique => true},
+      indexes => [#{on => [owner, id]}],
+      fields => #{owner => #{type => text, required => true, default => ~"owner"},
+                  slug => #{type => text, required => true, unique => true},
                   title => #{type => text, required => true},
                   body => #{type => text, required => true},
                   date => #{type => text, required => true},

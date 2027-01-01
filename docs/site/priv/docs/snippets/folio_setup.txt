@@ -1,0 +1,3 @@
+bin/zev db setup --offline
+bin/zev db status --offline
+bin/zev db seed --offline

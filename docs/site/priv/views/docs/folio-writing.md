@@ -75,3 +75,5 @@ Run `bin/zev build`, then `bin/zev test`. Expect the notebook test to pass. Run 
 4. Open the note from the notebook. The first change should still be there. Choose **Delete…**, then **Cancel**. Repeat and confirm deletion. The bookmark should now show the missing page.
 
 Stop with `q().` at the Erlang prompt. Start the app again and check that only the three sample notes remain.
+
+Continue with [Keep notes across restarts](/docs/folio-storage) to save the next note in SQLite.

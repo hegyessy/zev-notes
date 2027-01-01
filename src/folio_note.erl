@@ -8,4 +8,5 @@ schema() ->
                   title => #{type => text, required => true},
                   body => #{type => text, required => true},
                   date => #{type => text, required => true},
-                  modified => #{type => integer, required => true}}}.
+                  modified => #{type => integer, required => true}},
+      relationships => #{tags => {has_many, folio_tag, note_id}}}.

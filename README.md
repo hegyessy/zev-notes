@@ -1,6 +1,6 @@
 # Folio
 
-A Markdown notebook built one chapter at a time with [Ze’ev](https://github.com/hegyessy/zev). Chapter 5 stores Markdown source in SQLite and formats it for reading. Each save returns to the same address for that note.
+A Markdown notebook built one chapter at a time with [Ze’ev](https://github.com/hegyessy/zev). Chapter 6 adds tags and shareable searches to the Markdown editor. Each save returns to the same address for that note.
 
 Use sample text only. Anyone who can reach this local app can read and change every note. The database holds plain text. Keep it outside the public files and out of version control.
 
@@ -35,6 +35,14 @@ Choose **Preview** to read the unsaved Markdown and **Editor** to keep writing. 
 
 The browser sends the draft body to this app for preview. Only the save form writes to SQLite. A failed preview shows source text. See [the rendering policy](MARKDOWN.md).
 
+## Find a note
+
+Add up to eight comma-separated tags when saving. Each tag can have up to 32 characters. Spaces inside a tag are fine. Folio trims and folds case, so `Film, film` gives one tag. Click a tag to filter, or combine a tag with a literal, case-sensitive search in titles and Markdown source.
+
+The newest ten notes by creation ID come first. **Older** and **Newer** keep the filters in the URL. Copy the URL to return to that view of the current notebook. Search terms and tags can appear in browser history and logs. On localhost a shared address only works against the same local notebook.
+
+When upgrading from chapter 5, stop the server and back up the database. Run the build, test, setup and status commands above using the same database path. The migration adds a table for tags. Existing notes start without tags. Their IDs stay the same, so old samples can change position when the list switches to creation order. Edits no longer move a note to the top. Skip seeding on an existing notebook.
+
 ## Work through the chapters
 
 For a particular checkpoint, clone the tag into a new folder. From your projects folder, run
@@ -45,7 +53,7 @@ cd folio-01
 git switch -c my-notes
 ```
 
-Use `chapter-02.1` and `folio-02` for the notebook index, `chapter-03` and `folio-03` for writing, `chapter-04` and `folio-04` for SQLite, or `chapter-05` and `folio-05` for Markdown. The [chapter plan](https://github.com/hegyessy/zev/issues/111) tracks the app and its lessons.
+Use `chapter-02.1` and `folio-02` for the notebook index, `chapter-03` and `folio-03` for writing, `chapter-04` and `folio-04` for SQLite, `chapter-05` and `folio-05` for Markdown, or `chapter-06` and `folio-06` for search. The [chapter plan](https://github.com/hegyessy/zev/issues/111) tracks the app and its lessons.
 
 The draft `tutorial` branch carries the Ze’ev documentation site. To preview it alongside the app, run these commands from the app directory in another terminal.
 

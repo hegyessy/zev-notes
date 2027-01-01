@@ -1,0 +1,14 @@
+<article>
+  <div class="row">
+    <a class="back" href="/">← Notebook</a>
+    <a href="/notes/{{data.slug}}/edit">Edit</a>
+  </div>
+  <h1>{{data.title}}</h1>
+  <small>{{data.date}}</small>
+  {{#data.tags}}<a class="tag" href="{{url}}">#{{name}}</a>{{/data.tags}}
+  <div class="prose">
+    {{#data.fallback}}<small>Showing Markdown source</small><pre>{{data.body}}</pre>{{/data.fallback}}
+    {{^data.fallback}}{{data.html}}{{/data.fallback}}
+  </div>
+  <a class="back" href="/notes/{{data.slug}}/delete">Delete…</a>
+</article>

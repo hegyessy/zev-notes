@@ -62,3 +62,5 @@ Run `bin/zev build` and `bin/zev test`. Keep the updated `rebar.lock`. Expect th
 4. Save, then choose **Edit**. Change the text, preview it and return to the notebook without saving. Reopen the note. The list you saved should still be there.
 
 Without JavaScript the form still saves and the reading page still formats Markdown. Stop the server with `q().`.
+
+Continue with [Find notes by text and tag](/docs/folio-search) to bookmark a search.

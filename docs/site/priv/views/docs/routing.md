@@ -97,6 +97,7 @@ By default, `zev_http:query/1` reports 414 above 8192 bytes and 400 for more tha
 
 ## Go further {#next}
 
+- [Serve a note in Folio](/docs/folio-first#route) follows a request into a handler.
 - [Start Fieldnotes](/docs/fieldnotes-start) connects your first generated page to a real address.
 - Use [`zev_live:components/2`](/docs/live-components#components) to add live updates to an existing route.
 - In the Erlang shell, try `h(zev, get, 3).` and `h(zev, post, 2).` for the route helpers.

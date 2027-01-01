@@ -81,6 +81,8 @@ or browse the [Ze’ev guides](https://hegyessy.github.io/zev-docs/).
 During early development, minor releases can include breaking changes. See
 [Versions and compatibility](https://hegyessy.github.io/zev-docs/docs/versioning/).
 
+Build a small notebook in [the Folio tutorial](docs/site/priv/views/docs/folio-first.md). Run the [local documentation site](docs/site/README.md) to see the complete files and commands.
+
 ### Upgrade an app
 
 Read the [0.15.0 release notes](https://hegyessy.github.io/zev-docs/docs/release-0-15-0/)

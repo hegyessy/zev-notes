@@ -34,6 +34,7 @@ When a field is missing from the current item, Mustache looks in the enclosing s
 
 ## Go further {#next}
 
+- [Browse a notebook](/docs/folio-notebook#pages) lists several notes and opens one.
 - [Fieldnotes: pages and shared HTML](/docs/fieldnotes-pages) uses these templates in a working directory.
 - [Components](/docs/components) builds reusable pieces from partials and fragments.
 - [Layouts](/docs/layouts) surrounds every page with the same document.

@@ -330,6 +330,13 @@ anchors, an extra README code block, and malformed SVG. Use
 displayed models and seed code, checks rollback and an additive SQLite upgrade,
 and verifies records after recovery and refusal of an unsafe change.
 
+Run `escript scripts/test_user_guides` to build Folio from the displayed minimal project commands.
+It runs the note test before replacing the files for the notebook, checks the
+package pins at both steps and exercises navigation with JavaScript disabled
+in `tools/browser/folio_test.ts`. Compare the displayed files with the matching
+chapter tag in the app repository when editing a chapter. Verification uses
+the local package fixture and needs no access to that repository.
+
 Run `escript scripts/test_user_guides` for the cumulative Fieldnotes chapters:
 greeting, shared layout/components, live interaction, invalid forms, a second
 generated resource, session/API writes, styles and page scripts, and a relocated

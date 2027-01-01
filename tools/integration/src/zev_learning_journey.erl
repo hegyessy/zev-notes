@@ -10,6 +10,7 @@ check(Root, Work, Env0) ->
     Bundle = filename:join(Work, "installed CLI"),
     run([filename:join(Repository, "scripts/package_cli.sh"), Bundle], Repository, Env0),
     Env = [{"ZEV_DATABASE", false}, {"PATH", filename:join(Bundle, "bin") ++ ":" ++ os:getenv("PATH")} | Env0],
+    folio(Root, Journey, Env, Version),
     bootstrap(Root, Journey, Env),
     App = filename:join(Journey, "fieldnotes"),
     commands(Root, "fieldnotes_hello_generate", App, Env),
@@ -80,6 +81,28 @@ check(Root, Work, Env0) ->
     cors(Root, App, Env, Version),
     ct:pal("Passed: one cumulative Fieldnotes consumer, all chapter checkpoints, browser journeys, "
         "and a source-hidden relocated release with persistent records.").
+
+%% The second chapter replaces the first note with an index in the same app.
+folio(Root, Journey, Env, Version) ->
+    Bootstrap = zev_tool_guide:sample(Root, "folio_bootstrap"),
+    [~"zev new folio --minimal", ~"cd folio"] = binary:split(string:trim(Bootstrap), ~"\n", [global]),
+    run(["sh", "-eu", "-c", binary_to_list(Bootstrap)], Journey, Env),
+    App = filename:join(Journey, "folio"),
+    copy(Root, App, [{"folio_first", "src/folio.erl"}, {"folio_home", "priv/views/home.mustache"},
+        {"folio_first_tests", "test/folio_tests.erl"}]),
+    run(["bin/zev", "build"], App, Env),
+    run(["bin/zev", "test"], App, Env),
+    pins(App, Version),
+    copy(Root, App, [{"folio_notebook", "src/folio.erl"}, {"folio_index", "priv/views/home.mustache"},
+        {"folio_layout", "priv/views/layouts/site.mustache"}, {"folio_note", "priv/views/note.mustache"},
+        {"folio_css", "priv/static/site.css"}, {"folio_notebook_tests", "test/folio_tests.erl"}]),
+    run(["bin/zev", "test"], App, Env),
+    pins(App, Version),
+    development_server(App, Env, "/", ~"Before the ferry", fun(_, _, Base) ->
+        ct:pal("~ts", [zev_tool_browser:run(Root, "folio_test.ts", ["-A"], Root,
+            [{"ZEV_TEST_BASE", Base} | Env], 90000)])
+    end),
+    ct:pal("Passed both Folio chapters from the displayed files.").
 
 bootstrap(Root, Journey, Env) ->
     %% Execute the displayed shell commands unchanged, selecting the separately
@@ -168,12 +191,15 @@ shell_example(Root, Server, Name, Expected) ->
     zev_tool_process:output(Server, ["[\r\n]", Marker, "\r?\n"], 15000).
 
 development_server(App, Env, Check) ->
+    development_server(App, Env, "/hello/Ada", ~"Hello, Ada.", Check).
+
+development_server(App, Env, Path, Expected, Check) ->
     Port = zev_tool_http:free_port(), Base = "http://127.0.0.1:" ++ integer_to_list(Port),
     Server = zev_tool_process:start(["bin/zev", "server", "--port", integer_to_list(Port), "--no-reload"],
         #{cwd => App, env => [{"APP_ORIGIN", false} | Env], pty => true}),
     Client = zev_tool_http:open(zev_learning_journey),
     try
-        zev_tool_guide:serving(Server, Client, Base, "/hello/Ada", ~"Hello, Ada."),
+        zev_tool_guide:serving(Server, Client, Base, Path, Expected),
         Result = Check(Server, Client, Base),
         zev_tool_process:quit(Server),
         Result

@@ -1,0 +1,2 @@
+zev new folio --minimal
+cd folio

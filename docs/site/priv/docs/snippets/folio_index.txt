@@ -1,0 +1,6 @@
+<h1>{{data.title}}</h1>
+<ul role="list">
+  {{#data.notes}}
+  <li><a href="/notes/{{slug}}"><span>{{title}}</span><small>{{date}}</small></a></li>
+  {{/data.notes}}
+</ul>

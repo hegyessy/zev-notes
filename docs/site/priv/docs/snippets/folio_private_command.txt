@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+if [ "$#" -ne 1 ] || [ ! -f _build/default/lib/folio/ebin/folio_writer.beam ]; then
+  echo 'After bin/zev build, run sh bin/writer USERNAME from the app directory.' >&2
+  exit 1
+fi
+if [ -t 0 ]; then
+  settings=$(stty -g)
+  trap 'stty "$settings"' EXIT
+  trap 'exit 1' HUP INT TERM
+  stty -echo
+fi
+erl +Bd -noshell -pa _build/default/lib/*/ebin -s folio_writer main -s init stop -extra "$1"

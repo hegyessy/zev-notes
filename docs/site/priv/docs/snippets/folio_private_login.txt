@@ -1,0 +1,10 @@
+<form class="login" action="/login" method="post">
+  <input type="hidden" name="csrf" value="{{state.csrf}}">
+  <h1>Sign in</h1>
+  {{#data.rejected}}<p role="alert" id="rejected">Check your username and password and try again.</p>{{/data.rejected}}
+  <label for="username">Username</label>
+  <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required{{#data.rejected}} aria-describedby="rejected"{{/data.rejected}}>
+  <label for="password">Password</label>
+  <input id="password" type="password" name="password" autocomplete="current-password" required{{#data.rejected}} aria-describedby="rejected"{{/data.rejected}}>
+  <button type="submit">Open notebook</button>
+</form>

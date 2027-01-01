@@ -350,6 +350,12 @@ a disposable database, run the following from `tools/browser/`.
 ZEV_TEST_BASE=http://127.0.0.1:4000 ZEV_TEST_BROWSERS=firefox deno test --frozen -A folio_autosave_test.ts
 ```
 
+Chapter 7 runs both writer commands in a terminal against the same migrated
+database. It checks that neither password is echoed. The browser test in
+`tools/browser/folio_private_test.ts` opens the old bookmark as its owner,
+checks a separate writer without scripts, and tries autosave from an old tab
+after switching accounts. Run it only against the disposable test notebook.
+
 Compare the displayed files with the matching
 chapter tag in the app repository when editing a chapter. Verification uses
 the local package fixture and needs no access to that repository.

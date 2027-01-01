@@ -11,10 +11,25 @@
   <input id="title" name="title" required maxlength="120"
     {{#data.draft.bad_title}}aria-invalid="true" aria-describedby="message"{{/data.draft.bad_title}}
     value="{{data.draft.title}}">
+  <div id="modes" role="group" aria-label="Note view" hidden>
+    <button type="button" value="editor" aria-pressed="true">Editor</button>
+    <button type="button" value="preview" aria-pressed="false">Preview</button>
+    <button type="button" value="split" aria-pressed="false">Split</button>
+  </div>
+  <div role="status" id="status"></div>
+  <div class="panes">
+  <div id="source">
   <label for="body">Note</label>
   <textarea id="body" name="body" rows="10"
     {{#data.draft.bad_body}}aria-invalid="true"{{/data.draft.bad_body}}
     aria-describedby="limit{{#data.draft.bad_body}} message{{/data.draft.bad_body}}">
 {{data.draft.body}}</textarea>
-  <small id="limit">Plain text · 64 KiB per note</small>
+  <small id="limit">Markdown · 64 KiB per note</small>
+  </div>
+  <section id="reading" aria-label="Markdown preview" hidden>
+    <small>Preview</small>
+    <div class="prose" id="preview" tabindex="0"></div>
+  </section>
+  </div>
 </form>
+{{#assets.prefix}}<script type="module" src="{{#asset}}preview.js{{/asset}}"></script>{{/assets.prefix}}

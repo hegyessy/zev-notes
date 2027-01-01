@@ -132,3 +132,31 @@ form(Client, Path) ->
 
 contains(Response, Text) ->
     ?assertNotEqual(nomatch, binary:match(zev_test:body(Response), iolist_to_binary(Text))).
+
+markdown_test() ->
+    Source = ~"""
+        # 雪 & sky
+
+        - [ ] sketch
+        - [x] **ink**
+
+        `<b>` <em>raw</em> [read](https://example.org)
+        [bad](javascript:void) [unsafe](http://example.org) ![alt](https://example.org/image)
+
+        <script>untrusted</script>
+        """,
+    {ok, Html} = folio_markdown:render(Source),
+    [ ?assertNotEqual(nomatch, binary:match(Html, S)) ||
+        S <- [~"<h2>雪 &amp; sky</h2>", ~"disabled checked", ~"<strong>ink</strong>",
+              ~"<code>&lt;b&gt;</code>", ~"&lt;em&gt;", ~"href=\"https://example.org\"",
+              ~"&lt;script&gt;", ~"bad", ~"alt"] ],
+    [ ?assertEqual(nomatch, binary:match(Html, S)) ||
+        S <- [~"<script", ~"<img", ~"javascript:", ~"http://", ~"/image"] ],
+    ?assertEqual({ok, Html}, folio_markdown:render(Source)),
+    ?assertNotEqual(nomatch, binary:match(Html, ~"aria-label=\"Completed\"")),
+    ?assertNotEqual(nomatch, binary:match(Html, ~"aria-label=\"Not completed\"")),
+    ?assertMatch({ok, <<"<ol start=\"3\">", _/binary>>}, folio_markdown:render(~"3. Film")),
+    ?assertEqual({ok, ~"<p>[sic] items[0]</p>"}, folio_markdown:render(~"[sic] items[0]")),
+    ?assertEqual({ok, ~"<p>2 * 3 and snake_case</p>"}, folio_markdown:render(~"2 * 3 and snake_case")),
+    ?assertEqual(fallback, folio_markdown:render(binary:copy(~"a", 65537))),
+    ?assertEqual(fallback, folio_markdown:render(<<(binary:copy(~"> ", 40))/binary, "a">>)).

@@ -102,7 +102,27 @@ folio(Root, Journey, Env, Version) ->
         ct:pal("~ts", [zev_tool_browser:run(Root, "folio_test.ts", ["-A"], Root,
             [{"ZEV_TEST_BASE", Base} | Env], 90000)])
     end),
-    ct:pal("Passed both Folio chapters from the displayed files.").
+    commands(Root, "folio_sessions", App, Env),
+    copy(Root, App, [{"folio_writing", "src/folio.erl"},
+        {"folio_samples", "src/folio_samples.erl"},
+        {"folio_memory", "src/folio_notes.erl"},
+        {"folio_editor", "priv/views/editor.mustache"},
+        {"folio_delete", "priv/views/delete.mustache"},
+        {"folio_writing_index", "priv/views/home.mustache"},
+        {"folio_read", "priv/views/note.mustache"},
+        {"folio_writing_css", "priv/static/site.css"},
+        {"folio_writing_tests", "test/folio_tests.erl"}]),
+    run(["bin/zev", "build"], App, Env),
+    run(["bin/zev", "test"], App, Env),
+    pins(App, Version),
+    folio_writing(Root, App, Env),
+    ct:pal("Passed Folio chapters 1 to 3 from the displayed files.").
+
+folio_writing(Root, App, Env) ->
+    development_server(App, Env, "/", ~"New note", fun(_, _, Base) ->
+        ct:pal("~ts", [zev_tool_browser:run(Root, "folio_write_test.ts", ["-A"], Root,
+            [{"ZEV_TEST_BASE", Base}, {"FOLIO_SHOTS", false} | Env], 90000)])
+    end).
 
 bootstrap(Root, Journey, Env) ->
     %% Execute the displayed shell commands unchanged, selecting the separately

@@ -1,0 +1,6 @@
+# Stable identity for a release controlled on this computer.
+-sname folio@localhost
+-kernel inet_dist_use_interface {127,0,0,1}
+
+# Leave out -setcookie: other users could read it in the process list.
+# config/cookie.sh creates a random one in ~/.erlang.cookie instead.

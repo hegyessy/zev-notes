@@ -372,6 +372,12 @@ note. Check convergence, selection, a delayed read, repeated notifications,
 composition, overlapping edits, a stale resolution, reconnect and revocation.
 The Live test counts saves separately from read-only revision checks.
 
+Chapter 11 adds two tables to the same notebook. The transfer exercise in
+`tools/browser/folio_files_test.ts` uses a disposable binary fixture a little
+over 3 MiB. It holds a part during autosave, cancels it, drops a successful
+finalization reply, compares downloaded bytes, revokes an editor during
+finalization and removes the file and note. Run with the default 8 MiB limit.
+
 Compare the displayed files with the matching
 chapter tag in the app repository when editing a chapter. Verification uses
 the local package fixture and needs no access to that repository.

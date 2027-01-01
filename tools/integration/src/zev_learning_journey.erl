@@ -248,7 +248,27 @@ folio(Root, Journey, Env, Version) ->
          || Script <- ["folio_private_test.ts", "folio_live_test.ts", "folio_share_test.ts",
                        "folio_together_test.ts"]]
     end),
-    ct:pal("Passed Folio chapters 1 to 10 from the displayed files.").
+    copy(Root, App, [{"folio_files_app", "src/folio.erl"},
+        {"folio_files_store", "src/folio_notes.erl"},
+        {"folio_files_model", "src/folio_file.erl"},
+        {"folio_files_part", "src/folio_part.erl"},
+        {"folio_files_cleanup", "src/folio_cleanup.erl"},
+        {"folio_files_editor", "priv/views/editor.mustache"},
+        {"folio_files_note", "priv/views/note.mustache"},
+        {"folio_files_delete", "priv/views/delete.mustache"},
+        {"folio_files_css", "priv/static/site.css"},
+        {"folio_files_autosave", "priv/static/autosave.js"},
+        {"folio_files_script", "priv/static/files.js"},
+        {"folio_files_tests", "test/folio_tests.erl"}]),
+    folio_build(App, Env, Version),
+    commands(Root, "folio_migrate", App, Env),
+    development_server(App, Env, "/login", ~"Open notebook", fun(_, _, Base) ->
+        [ct:pal("~ts", [zev_tool_browser:run(Root, Script, ["-A"], Root,
+            [{"ZEV_TEST_BASE", Base}, {"FOLIO_UPGRADE", Legacy}, {"FOLIO_SHOTS", false} | Env], 120000)])
+         || Script <- ["folio_private_test.ts", "folio_live_test.ts", "folio_share_test.ts",
+                       "folio_together_test.ts", "folio_files_test.ts"]]
+    end),
+    ct:pal("Passed Folio chapters 1 to 11 from the displayed files.").
 
 folio_writer(App, Env, <<"sh bin/writer ", Name/binary>> = Line) ->
     Command = string:lexemes(binary_to_list(Line), " "),

@@ -62,12 +62,18 @@ main() ->
     ok = io:setopts([{encoding, unicode}]),
     [Username] = init:get_plain_arguments(),
     Name = unicode:characters_to_binary(Username),
-    #{database := File, models := Models} = folio_notes:options(),
-    filelib:is_regular(File) orelse fail("Run bin/zev db setup --offline first."),
+    Options = folio_notes:options(),
+    #{database := Target, models := Models} = Options,
+    Adapter = maps:get(adapter, Options, zev_sqlite),
+    Adapter =:= zev_postgres orelse filelib:is_regular(Target) orelse
+        fail("Run bin/zev db setup --offline first."),
     Password = read("Password (at least 15 characters): "),
     Password =:= read("Repeat password: ") orelse fail("Passwords differ."),
-    {ok, _} = application:ensure_all_started(zev_sqlite),
-    {ok, Store} = zev_store:open(File, Models),
+    {ok, _} = application:ensure_all_started(Adapter),
+    Store = case zev_store:open(Adapter, Target, Models) of
+        {ok, Connection} -> Connection;
+        _ -> fail("Could not connect. Check database settings.")
+    end,
     Result = try folio_writer:create(Store, Name, Password)
              after zev_store:close(Store) end,
     case Result of

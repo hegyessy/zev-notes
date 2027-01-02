@@ -2,11 +2,8 @@
 -export([options/0, attachment/4, seed/1, page/2, find/2, current/2, history/2, restore/5, create/2, update/4, delete/3]).
 
 options() ->
-    File = case os:getenv("ZEV_DATABASE", "") of
-        "" -> "data/folio.sqlite3";
-        Path -> Path
-    end,
-    #{database => File, models => [folio_note, folio_tag, folio_writer, folio_share, folio_file, folio_part, folio_history]}.
+    folio_database:options([folio_note, folio_tag, folio_writer, folio_share,
+                            folio_file, folio_part, folio_history]).
 
 %% The offline seed command calls this inside a single transaction.
 seed(Store) ->

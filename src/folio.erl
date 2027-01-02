@@ -61,7 +61,7 @@ database() ->
 
 children() ->
     _ = folio_file:limit(),
-    [zev_pool:child_spec(folio_notes, folio_notes:options()),
+    [#{id => folio_notes, start => {zev_pool, start_link, [folio_notes, fun folio_notes:options/0]}},
      #{id => folio_cleanup, start => {folio_cleanup, start_link, []}},
      #{id => folio_room, start => {folio_room, start_link, []}}].
 

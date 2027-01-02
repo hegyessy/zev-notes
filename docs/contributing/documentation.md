@@ -392,6 +392,13 @@ in `tools/browser` with `ZEV_TEST_BASE` set to the loopback URL. Set
 the isolated restore only. Verify the original again, then check certificate
 rejection, a refused second import, a late rollback, an outage and the read probe.
 
+Chapter 14 builds the displayed OTP release, including the startup and
+database readiness tests. The distribution check runs this same journey.
+Keep the paid Render exercise separate. For deployment changes, deploy an
+empty disk behind HTTPS and verify two writers, an upgrade and a restart
+with sample data. Check an absent mount fails and the health check sets
+no session cookie. Never use the journey passwords on a hosted service.
+
 Compare the displayed files with the matching
 chapter tag in the app repository when editing a chapter. Verification uses
 the local package fixture and needs no access to that repository.

@@ -84,6 +84,8 @@ if (button && status) {
   let reviewingAgain = false;
   let stale = false;
   let reading = false;
+  let activeRead;
+  let away = false;
   let requested = false;
   let nextRead = 0;
   let readTimer;
@@ -195,18 +197,19 @@ if (button && status) {
   }
 
   function queueRead() {
-    if (!requested || reading || saving || composing || paused || conflict || readTimer) return;
+    if (away || !requested || reading || saving || composing || paused || conflict || readTimer) return;
     readTimer = setTimeout(read, Math.max(0, nextRead - performance.now()));
   }
 
   async function read() {
     readTimer = null;
-    if (saving || composing || paused || conflict) return;
+    if (away || saving || composing || paused || conflict) return;
     reading = true;
     requested = false;
     nextRead = performance.now() + 750;
     const started = generation;
     const controller = new AbortController();
+    activeRead = controller;
     const timeout = setTimeout(() => controller.abort(), 5000);
     try {
       const response = await fetch(form.action.replace(/\/edit$/, '/current'), {
@@ -232,7 +235,7 @@ if (button && status) {
       retry.hidden = true;
       receive(saved);
     } catch {
-      if (!paused) {
+      if (!paused && !away) {
         retry.hidden = false;
         if (stale) announce('Autosave paused. Check for changes to continue.');
         else if (!pending && !saving && !form.querySelector('[aria-invalid]')) {
@@ -241,6 +244,7 @@ if (button && status) {
       }
     } finally {
       clearTimeout(timeout);
+      activeRead = null;
       reading = false;
       queueRead();
     }
@@ -453,7 +457,15 @@ if (button && status) {
     }
   }
 
-  window.addEventListener('pageshow', () => { form.inert = false; });
+  window.addEventListener('pagehide', () => {
+    away = true;
+    activeRead?.abort();
+  });
+  window.addEventListener('pageshow', () => {
+    away = false;
+    form.inert = false;
+    queueRead();
+  });
   form.addEventListener('compositionstart', () => {
     composing = true;
     clearTimeout(timer);

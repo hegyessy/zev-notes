@@ -98,6 +98,13 @@ for (const engine of engines(['chromium', 'webkit'])) {
       assert(path);
       const address = new URL(path, base).href;
       const other = address.replace(base, base + '/books/owner');
+      // The second autosave can trigger a revision read during the last upload.
+      // Complete a check before reload so WebKit never tears down an intercepted fetch.
+      const checked = owner.waitForResponse(note + '/current');
+      await owner.evaluate(() => globalThis.dispatchEvent(new Event('online')));
+      const response = await checked;
+      assertEquals(response.status(), 200);
+      assertEquals((await response.json()).revision, await owner.locator('[name=revision]').inputValue());
       await owner.reload();
       await link.waitFor();
       assertEquals(await owner.locator('#files a').count(), 1);

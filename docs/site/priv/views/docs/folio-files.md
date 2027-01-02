@@ -80,3 +80,5 @@ The local example allows eight files per note, counting unfinished transfers. Ea
 For larger files, a deployment can keep the same authorization rules and move bytes to private object storage. Reserve a unique object key for the writer and note. Issue a short-lived upload grant for that key and enforce the size limit. The browser sends parts directly to storage. Before publishing, verify the immutable object version, length and checksum with the storage service and check the writer’s access again. Commit the reference to the note. Clean up expired reservations, abandoned multipart uploads and objects with no committed reference.
 
 Check the current reader’s access before issuing a short-lived download link. A link can work until it expires. If revocation must take effect on every request, serve downloads through an authorized application route. This chapter runs entirely on SQLite.
+
+Next, [recover a draft and restore a version](/docs/folio-recovery).

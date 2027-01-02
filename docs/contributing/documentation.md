@@ -378,6 +378,11 @@ over 3 MiB. It holds a part during autosave, cancels it, drops a successful
 finalization reply, compares downloaded bytes, revokes an editor during
 finalization and removes the file and note. Run with the default 8 MiB limit.
 
+Chapter 12 adds the history table and reruns access, collaboration and files.
+`tools/browser/folio_recovery_test.ts` drops a committed create response,
+reopens an offline draft against changed text, races a restore with a second
+tab and checks sign-out cleanup. Use a disposable browser profile.
+
 Compare the displayed files with the matching
 chapter tag in the app repository when editing a chapter. Verification uses
 the local package fixture and needs no access to that repository.

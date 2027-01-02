@@ -1,6 +1,6 @@
 # Folio
 
-A Markdown notebook built one chapter at a time with [Ze’ev](https://github.com/hegyessy/zev). Chapter 12 helps writers recover a local draft and owners restore an earlier version.
+A Markdown notebook built one chapter at a time with [Ze’ev](https://github.com/hegyessy/zev). Chapter 13 moves a notebook to PostgreSQL and rehearses recovery from a backup. The original local SQLite workflow remains the default.
 
 Use sample text on a trusted computer. SQLite stores notes in plain text and browser history can include titles, URLs and searches. Anyone with access to the files or the operator terminal can read the database. This is a loopback tutorial with in-memory sessions and no sign-in throttling or password recovery. Keep it off public networks.
 
@@ -36,6 +36,10 @@ Open a separate browser profile and sign in as `lee`. Paste the saved address fr
 Titles have a 120-character limit. The demo accepts up to 64 KiB of UTF-8 text per note body and rejects encoded requests larger than 1 MiB before rendering. Copy important drafts elsewhere. Type `q().` at the Erlang prompt to stop the server. Restart with the same server command and reopen your bookmark to see the saved version.
 
 The project CLI and libraries come from Ze’ev 0.15.0. Leave `rebar.lock` in place to use the tested versions.
+
+## Operate a PostgreSQL notebook
+
+Follow the [migration and recovery exercise](OPERATIONS.md) with a disposable copy. The application, offline commands and writer tool use the same explicit database selection. Use only one application instance. A PostgreSQL outage returns an error and never redirects writes to SQLite.
 
 ## Share a notebook
 
@@ -109,7 +113,7 @@ cd folio-01
 git switch -c my-notes
 ```
 
-Use `chapter-02.1` and `folio-02` for the notebook index, `chapter-03` and `folio-03` for writing, `chapter-04` and `folio-04` for SQLite, `chapter-05` and `folio-05` for Markdown, `chapter-06` and `folio-06` for search, `chapter-06.1` and `folio-idle` for autosave, `chapter-07` and `folio-private` for private notebooks, `chapter-08` and `folio-live` for Live preview, `chapter-09` and `folio-sharing` for shared notebooks, `chapter-10` and `folio-together` for editing together, `chapter-11` and `folio-files` for attachments, or `chapter-12` and `folio-recovery` for recovery. The [chapter plan](https://github.com/hegyessy/zev/issues/111) tracks the app and its lessons.
+Use `chapter-02.1` and `folio-02` for the notebook index, `chapter-03` and `folio-03` for writing, `chapter-04` and `folio-04` for SQLite, `chapter-05` and `folio-05` for Markdown, `chapter-06` and `folio-06` for search, `chapter-06.1` and `folio-idle` for autosave, `chapter-07` and `folio-private` for private notebooks, `chapter-08` and `folio-live` for Live preview, `chapter-09` and `folio-sharing` for shared notebooks, `chapter-10` and `folio-together` for editing together, `chapter-11` and `folio-files` for attachments, `chapter-12` and `folio-recovery` for recovery, or `chapter-13` and `folio-operations` for PostgreSQL. The [chapter plan](https://github.com/hegyessy/zev/issues/111) tracks the app and its lessons.
 
 The draft `tutorial` branch carries the Ze’ev documentation site. To preview it alongside the app, run these commands from the app directory in another terminal.
 

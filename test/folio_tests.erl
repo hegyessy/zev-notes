@@ -612,3 +612,29 @@ recovery() ->
         ok = folio_notes:delete(Scope, Slug, Last),
         ?assertEqual({ok, []}, zev_pool:run(folio_notes, fun(S) -> zev_store:all(S, folio_history) end))
     end).
+
+database_test() ->
+    Keys = ["FOLIO_DB", "ZEV_DATABASE", "PGHOST", "PGPORT", "PGUSER", "PGPASSWORD",
+            "PGDATABASE", "PGSSLMODE", "PGSSLROOTCERT"],
+    Saved = [{K, os:getenv(K)} || K <- Keys],
+    try
+        [os:unsetenv(K) || K <- Keys],
+        ?assertMatch(#{database := "data/folio.sqlite3"}, folio_notes:options()),
+        true = os:putenv("FOLIO_DB", "postgre"),
+        ?assertError(check_database_selection, folio_notes:options()),
+        true = os:putenv("FOLIO_DB", "postgres"),
+        ?assertError({missing_environment, "PGHOST"}, folio_notes:options()),
+        [os:putenv(K, V) || {K, V} <- [{"PGHOST", "localhost"}, {"PGPORT", "5432"},
+            {"PGUSER", "sample"}, {"PGPASSWORD", "sample"}, {"PGDATABASE", "sample"},
+            {"PGSSLMODE", "verify-full"}, {"PGSSLROOTCERT", "sample.pem"}]],
+        #{adapter := zev_postgres, size := 1,
+          database := #{connection := #{ssl := required, ssl_opts := Opts}}} = folio_notes:options(),
+        ?assertEqual(verify_peer, proplists:get_value(verify, Opts)),
+        ?assertEqual("localhost", proplists:get_value(server_name_indication, Opts)),
+        true = os:putenv("PGSSLMODE", "disable"),
+        ?assertError(verified_tls_required, folio_notes:options()),
+        true = os:putenv("ZEV_DATABASE", "data/folio.sqlite3"),
+        ?assertError(check_database_selection, folio_notes:options())
+    after
+        [case V of false -> os:unsetenv(K); _ -> os:putenv(K, V) end || {K, V} <- Saved]
+    end.

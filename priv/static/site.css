@@ -148,7 +148,7 @@ header form a::before { display: none; }
 #compare h2 { margin: 0; font: 600 1.05rem system-ui, sans-serif; }
 #compare p { font: 1rem/1.5 system-ui, sans-serif; }
 #saved-tags { display: block; }
-#saved-body {
+#saved-body, .versions pre {
   margin: .75rem 0 0;
   padding: 1rem;
   max-height: 28vh;
@@ -170,3 +170,13 @@ header form a::before { display: none; }
 .files progress:not([hidden]), .files small { display: block; width: 100%; margin-top: .5rem; }
 .files small:empty { margin: 0; }
 #percent { float: right; margin-left: .75rem; font: .875rem/1.5 system-ui, sans-serif; }
+
+.versions { font: 1rem/1.5 system-ui, sans-serif; }
+.versions h2 { font-size: 1rem; margin: 1rem 0 .25rem; }
+.versions details { border-block-start: 1px solid var(--rule); padding: .85rem 0; }
+.versions pre { margin: .6rem 0 1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.versions summary { cursor: pointer; text-decoration: underline; text-underline-offset: .25em; }
+.versions button { margin: .5rem .75rem .5rem 0; }
+#keep { display: inline-block; width: 1rem; height: 1rem; vertical-align: middle; margin: 0 .4rem 0 0; appearance: auto; }
+#local small, #local a:not([hidden]) { display: block; margin-top: .25rem; }
+#local a { font: 1rem system-ui, sans-serif; text-decoration: underline; }

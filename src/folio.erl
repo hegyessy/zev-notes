@@ -23,6 +23,7 @@ notebook(Base) ->
     Read = [folio_access:require(read)],
     Edit = [folio_access:require(edit)],
     Delete = [folio_access:require(delete)],
+    History = [folio_access:require(history)],
     Routes = zev_live:components(People, [
         {get, ~"/", Read, fun index/1},
         {get, ~"/notes/:slug", Read, fun show/1}
@@ -32,6 +33,8 @@ notebook(Base) ->
         {get, ~"/notes/:slug/edit", Edit, fun edit/1},
         {post, ~"/notes/:slug/edit", Edit, fun save/1}
     ]) ++ [
+        {get, ~"/notes/:slug/history", History, fun history/1},
+        {post, ~"/notes/:slug/history", History, fun restore/1},
         {post, ~"/notes/:slug/current", Edit, fun current/1},
         {post, ~"/notes/:slug/files", Edit, fun folio_file:start/1},
         {post, ~"/notes/:slug/files/:token/parts/:offset", Edit, fun folio_file:part/1},
@@ -112,6 +115,29 @@ preview(#{state := #{form := Form}}) ->
     end,
     zev_http:header(~"cache-control", ~"no-store", Response).
 
+history(Ctx) -> history(Ctx, 200).
+
+history(Ctx, Status) ->
+    case folio_notes:history(scope(Ctx), zev_http:param(~"slug", Ctx)) of
+        {ok, Note} -> zev:render(Ctx, Status, ~"history", Note#{
+            current_title => maps:get(title, Note), title => ~"Version history", changed => Status =:= 409});
+        not_found -> missing(Ctx);
+        unavailable -> busy()
+    end.
+
+restore(#{state := #{form := Form}} = Ctx) ->
+    Scope = scope(Ctx),
+    Slug = zev_http:param(~"slug", Ctx),
+    case folio_notes:restore(Scope, Slug, maps:get(~"revision", Form, <<>>),
+                             maps:get(~"version", Form, <<>>), today()) of
+        {ok, _} ->
+            folio_room:edited(Scope),
+            zev_http:redirect(path(Ctx, <<"/notes/", Slug/binary>>));
+        conflict -> history(Ctx, 409);
+        not_found -> missing(Ctx);
+        unavailable -> busy()
+    end.
+
 new(Ctx) -> editor(Ctx, 200, #{}).
 
 editor(#{state := #{form := #{~"autosave" := ~"yes"}}}, Status, #{message := Message} = Draft) ->
@@ -128,7 +154,7 @@ editor(#{params := Params} = Ctx, Status, Draft) ->
         _ -> {~"/new", ~"New note"}
     end,
     zev:render(Ctx, Status, ~"editor", #{title => Heading, action => path(Ctx, Action), draft => Draft,
-        max_file => folio_file:limit()}).
+        slug => maps:get(~"slug", Params, <<>>), max_file => folio_file:limit()}).
 
 %% Read only after a hint. A repeated hint costs no note payload.
 current(#{state := #{form := Form}} = Ctx) ->
@@ -157,12 +183,18 @@ save(#{state := #{form := Form}, params := Params} = Ctx) ->
             Fields = #{title => string:trim(Title), body => Body, date => today(), tags => Tags},
             Result = case Params of
                 #{~"slug" := Slug} -> folio_notes:update(scope(Ctx), Slug, Revision, Fields);
-                _ -> folio_notes:create(scope(Ctx), Fields)
+                _ ->
+                    case maps:get(~"attempt", Form, <<>>) of
+                        <<>> -> folio_notes:create(scope(Ctx), Fields);
+                        Key when byte_size(Key) =:= 32 -> folio_notes:create(scope(Ctx), Fields#{attempt => Key});
+                        _ -> conflict
+                    end
             end,
             case Result of
                 {ok, Row} ->
                     folio_room:edited(scope(Ctx)),
                     saved(Ctx, Draft, {ok, Row#{tag_text => iolist_to_binary(lists:join(~", ", Tags))}});
+                {duplicate, Existing} -> receipt(409, #{existing => Existing});
                 _ -> saved(Ctx, Draft, Result)
             end
     end.

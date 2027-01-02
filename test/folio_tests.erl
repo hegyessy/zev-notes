@@ -566,3 +566,49 @@ file_count(N) ->
         end || Model <- [folio_file, folio_part]]
     end),
     ?assertEqual([N, N], Counts).
+
+recovery_test_() -> {timeout, 15, fun recovery/0}.
+
+recovery() ->
+    with_writers(fun(Client) ->
+        Owner = login(Client, ~"owner"),
+        Lee = login(Client, ~"lee"),
+        Scope = {~"owner", ~"owner"},
+        {New, C1} = form(Owner, ~"/new"),
+        Draft = #{~"title" => ~"Crossing", ~"body" => ~"Early", ~"tags" => ~"ferry, bay",
+                  ~"autosave" => ~"yes", ~"attempt" => binary:copy(~"a", 32)},
+        {Created, C2} = zev_test:submit(C1, New, Draft),
+        #{~"slug" := Slug, ~"revision" := Rev} = json:decode(zev_test:body(Created)),
+        {ok, #{revision := Rev}} = folio_notes:update(Scope, Slug, Rev, #{
+            title => ~"Crossing", body => ~"Early", tags => [~"ferry", ~"bay"], date => ~"2027-01-01"}),
+        ?assertMatch({ok, #{history := []}}, folio_notes:history(Scope, Slug)),
+        {Again, _} = zev_test:submit(C2, New, Draft#{~"body" => ~"Changed"}),
+        ?assertMatch(#{status := 409}, Again),
+        ?assertEqual(#{~"existing" => Slug}, json:decode(zev_test:body(Again))),
+        Path = <<"/notes/", Slug/binary, "/history">>,
+        {ok, Invite} = act(~"owner", #{~"action" => ~"invite", ~"peer" => ~"lee", ~"role" => ~"editor"}),
+        {ok, _} = act(~"lee", action(Invite, ~"accept", ~"owner")),
+        Fields = #{title => ~"Later", body => ~"New", tags => [], date => ~"2026-12-31"},
+        {ok, #{revision := R2}} = folio_notes:update(Scope, Slug, Rev, Fields),
+        {Old, C3} = form(C2, Path),
+        ?assertMatch({#{status := 404}, _}, zev_test:get(Lee, <<"/books/owner", Path/binary>>)),
+        ?assertEqual(not_found, folio_notes:history({~"lee", ~"owner"}, Slug)),
+        {ok, #{revision := R3}} = folio_notes:update(Scope, Slug, R2, Fields#{body => ~"Newest"}),
+        {Stale, _} = zev_test:submit(C3, Old, #{}),
+        ?assertMatch(#{status := 409}, Stale),
+        ?assertMatch({ok, #{body := ~"Newest"}}, folio_notes:find(Scope, Slug)),
+        ?assertEqual(conflict, folio_notes:restore(Scope, Slug, R3, ~"missing", ~"today")),
+        {Restored, _} = zev_test:submit(C3, Old, #{~"revision" => R3}),
+        ?assertMatch(#{status := 303}, Restored),
+        {ok, #{body := ~"Early", tag_text := ~"bay, ferry", revision := R4,
+               history := [#{body := ~"Newest"} | _]}} = folio_notes:history(Scope, Slug),
+        Last = lists:foldl(fun(N, R) ->
+            {ok, #{revision := Next}} = folio_notes:update(Scope, Slug, R, Fields#{body => integer_to_binary(N)}),
+            Next
+        end, R4, lists:seq(1, 12)),
+        {ok, #{history := Rows}} = folio_notes:history(Scope, Slug),
+        ?assertEqual(10, length(Rows)),
+        ?assertMatch(#{body := ~"2"}, lists:last(Rows)),
+        ok = folio_notes:delete(Scope, Slug, Last),
+        ?assertEqual({ok, []}, zev_pool:run(folio_notes, fun(S) -> zev_store:all(S, folio_history) end))
+    end).

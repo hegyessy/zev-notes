@@ -5,7 +5,7 @@
 {{/data.blocked}}
 {{^data.blocked}}
   <h1>{{data.title}}</h1>
-  <p>This removes the note and all its attachments from your notebook.</p>
+  <p>This removes the note, its version history and all its attachments from your notebook.</p>
   <form action="{{state.base}}/notes/{{data.slug}}/delete" method="post">
     <input type="hidden" name="csrf" value="{{state.csrf}}">
     <input type="hidden" name="revision" value="{{data.revision}}">

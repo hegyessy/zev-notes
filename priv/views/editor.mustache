@@ -2,7 +2,10 @@
   {{^state.owned}}<small>{{state.book}}’s notebook · {{#state.editable}}Editor{{/state.editable}}{{^state.editable}}Reader{{/state.editable}}</small>{{/state.owned}}
   {{{live.people}}}
 </div>
-<form data-base="{{state.base}}" action="{{data.action}}" method="post" autocomplete="off">
+{{^data.draft.blocked}}
+<section id="recover" class="versions" hidden aria-label="Local drafts"></section>
+{{/data.draft.blocked}}
+<form data-writer="{{state.writer}}" data-book="{{state.book}}" data-slug="{{data.slug}}" data-base="{{state.base}}" action="{{data.action}}" method="post" autocomplete="off">
   <input type="hidden" name="csrf" value="{{state.csrf}}">
   <input type="hidden" name="revision" value="{{data.draft.revision}}">
   <div class="row">
@@ -62,6 +65,12 @@
   </div>
 </form>
 {{^data.draft.blocked}}
+<aside id="local" hidden>
+  <label><input type="checkbox" id="keep" autocomplete="off"> Keep a recovery copy on this device</label>
+  <small>Trusted devices only · Plain text. Expires after 24 hours. Sign out to clear copies.</small>
+  <small id="local-status" role="status"></small>
+  <a id="existing" hidden>Open the saved note in a new tab</a>
+</aside>
 <section id="files" class="files" data-limit="{{data.max_file}}" hidden>
   <div class="row">
     <h2>Attachments</h2>

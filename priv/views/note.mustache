@@ -35,6 +35,11 @@
     </ul>
   </section>
   {{/data.has_files}}
-  {{#state.owned}}<a class="back" href="{{state.base}}/notes/{{data.slug}}/delete">Delete…</a>{{/state.owned}}
+  {{#state.owned}}
+  <div class="row">
+    <a href="{{state.base}}/notes/{{data.slug}}/history">Version history</a>
+    <a class="back" href="{{state.base}}/notes/{{data.slug}}/delete">Delete…</a>
+  </div>
+  {{/state.owned}}
 </article>
 {{#assets.prefix}}<script defer src="{{#asset}}zev-live.js{{/asset}}"></script>{{/assets.prefix}}

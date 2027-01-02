@@ -6,6 +6,7 @@
   <meta name="referrer" content="same-origin">
   <title>{{data.title}}{{^data.title}}Page not found{{/data.title}} · Folio</title>
   {{#assets.prefix}}<link rel="stylesheet" href="{{#asset}}site.css{{/asset}}">{{/assets.prefix}}
+  {{#state.writer}}{{#assets.prefix}}<script defer src="{{#asset}}drafts.js{{/asset}}"></script>{{/assets.prefix}}{{/state.writer}}
   {{{head}}}
 </head>
 <body>

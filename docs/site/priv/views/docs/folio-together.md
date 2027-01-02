@@ -64,3 +64,5 @@ Run `bin/zev build` and `bin/zev test`. Expect twelve tests to pass. Start `bin/
 4. Place the windows side by side and select “seven” in both editors first. Type “eight” in one and “nine” in the other within two seconds. If both show the last time you typed, the saves happened in sequence. Select that time in both windows and try again. One editor should show **Saved version** above its draft. Choose a time, edit the draft and use **Save my version**. This replaces the entire displayed version. Check both editors and reload after the save to verify the result.
 
 The room runs on one server. Writers see saved versions after a pause. An unfinished draft stays in its own tab. Without JavaScript, a stale save still leaves a draft to copy. Stop the server with `q().` when finished.
+
+Next, [attach a file](/docs/folio-files) while you keep writing.

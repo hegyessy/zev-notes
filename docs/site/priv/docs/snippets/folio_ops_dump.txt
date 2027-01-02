@@ -1,0 +1,3 @@
+umask 077
+backup=$(mktemp -d)
+pg_dump --format=custom --file="$backup/notebook.dump"

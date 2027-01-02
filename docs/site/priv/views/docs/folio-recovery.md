@@ -71,3 +71,5 @@ Start `bin/zev server --port 4000 --no-reload`. Open [Folio](http://127.0.0.1:40
 3. Reconnect the first profile. Sign in again at the same address and reopen the editor. Before typing, expand the local copy and choose **Review draft**. Compare both texts, combine them and choose **Save my version**. Check the result on the reading page.
 4. Open **Version history**. Expand an earlier version. In the second profile, save another change. Now choose **Restore this version** in the first profile. Expect **Nothing restored** and the latest text. Review it, expand the version again and restore. The displaced version should now be first in the history.
 5. Sign out to clear local copies. A full browser storage area or private browsing can prevent recovery. Keep an independent backup of important work.
+
+Next, [move a notebook to PostgreSQL](/docs/folio-operations).

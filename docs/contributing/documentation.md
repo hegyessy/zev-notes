@@ -383,6 +383,15 @@ Chapter 12 adds the history table and reruns access, collaboration and files.
 reopens an offline draft against changed text, races a restore with a second
 tab and checks sign-out cleanup. Use a disposable browser profile.
 
+Chapter 13 adds the released PostgreSQL adapter. The cumulative journey builds
+the displayed files on SQLite. Repeat the PostgreSQL exercise when changing
+the importer or upgrading the adapter. For this TLS exercise, use a disposable
+owner with the journey password. Run `deno test --frozen -A folio_database_test.ts`
+in `tools/browser` with `ZEV_TEST_BASE` set to the loopback URL. Set
+`FOLIO_CHECKPOINT=prepare` on SQLite, `verify` after import and `restored` on
+the isolated restore only. Verify the original again, then check certificate
+rejection, a refused second import, a late rollback, an outage and the read probe.
+
 Compare the displayed files with the matching
 chapter tag in the app repository when editing a chapter. Verification uses
 the local package fixture and needs no access to that repository.

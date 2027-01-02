@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="same-origin">
+  <title>{{data.title}}{{^data.title}}Page not found{{/data.title}} · Folio</title>
+  {{#assets.prefix}}<link rel="stylesheet" href="{{#asset}}site.css{{/asset}}">{{/assets.prefix}}
+  {{#state.writer}}{{#assets.prefix}}<script defer src="{{#asset}}drafts.js{{/asset}}"></script>{{/assets.prefix}}{{/state.writer}}
+  {{{head}}}
+</head>
+<body>
+  <header class="row">
+    <a href="/" aria-label="Folio notebook">Folio</a>
+    {{#state.writer}}
+    <form action="/logout" method="post">
+      <input type="hidden" name="csrf" value="{{state.csrf}}">
+      <small>{{state.writer}}</small>
+      <a href="/sharing">Sharing</a>
+      <button type="submit">Sign out</button>
+    </form>
+    {{/state.writer}}
+  </header>
+  <main>{{{content}}}</main>
+</body>
+</html>

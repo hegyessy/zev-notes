@@ -268,7 +268,27 @@ folio(Root, Journey, Env, Version) ->
          || Script <- ["folio_private_test.ts", "folio_live_test.ts", "folio_share_test.ts",
                        "folio_together_test.ts", "folio_files_test.ts"]]
     end),
-    ct:pal("Passed Folio chapters 1 to 11 from the displayed files.").
+    copy(Root, App, [{"folio_recovery_model", "src/folio_history.erl"},
+        {"folio_recovery_store", "src/folio_notes.erl"},
+        {"folio_recovery_app", "src/folio.erl"},
+        {"folio_recovery_note", "priv/views/note.mustache"},
+        {"folio_recovery_history", "priv/views/history.mustache"},
+        {"folio_recovery_delete", "priv/views/delete.mustache"},
+        {"folio_recovery_layout", "priv/views/layouts/site.mustache"},
+        {"folio_recovery_editor", "priv/views/editor.mustache"},
+        {"folio_recovery_drafts", "priv/static/drafts.js"},
+        {"folio_recovery_autosave", "priv/static/autosave.js"},
+        {"folio_recovery_css", "priv/static/site.css"},
+        {"folio_recovery_tests", "test/folio_tests.erl"}]),
+    folio_build(App, Env, Version),
+    commands(Root, "folio_migrate", App, Env),
+    development_server(App, Env, "/login", ~"Open notebook", fun(_, _, Base) ->
+        [ct:pal("~ts", [zev_tool_browser:run(Root, Script, ["-A"], Root,
+            [{"ZEV_TEST_BASE", Base}, {"FOLIO_UPGRADE", Legacy}, {"FOLIO_SHOTS", false} | Env], 120000)])
+         || Script <- ["folio_private_test.ts", "folio_together_test.ts", "folio_files_test.ts",
+                       "folio_recovery_test.ts"]]
+    end),
+    ct:pal("Passed Folio chapters 1 to 12 from the displayed files.").
 
 folio_writer(App, Env, <<"sh bin/writer ", Name/binary>> = Line) ->
     Command = string:lexemes(binary_to_list(Line), " "),

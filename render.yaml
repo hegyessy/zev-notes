@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: folio
+    runtime: docker
+    plan: 0.5c-512mb
+    region: oregon
+    numInstances: 1
+    autoDeployTrigger: "off"
+    healthCheckPath: /healthz
+    disk:
+      name: notebook
+      mountPath: /var/data
+      sizeGB: 1

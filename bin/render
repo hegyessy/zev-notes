@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+umask 077
+: "${RENDER_EXTERNAL_URL:?Set the public HTTPS origin}" "${PORT:?Set the listener port}"
+export FOLIO_DB=sqlite ZEV_DATABASE=/var/data/folio.sqlite3
+mountpoint -q /var/data || { echo "Mount the persistent disk at /var/data" >&2; exit 1; }
+if [ "$(id -u)" = 0 ]; then
+    chown folio:folio /var/data
+    chmod 700 /var/data
+    exec setpriv --reuid=folio --regid=folio --clear-groups sh "$0"
+fi
+erts-*/bin/erl -boot "$PWD/bin/no_dot_erlang" -noshell -pa lib/*/ebin -eval 'folio_release:setup(), halt().'
+unset FOLIO_OWNER_PASSWORD FOLIO_LEE_PASSWORD
+exec bin/folio foreground

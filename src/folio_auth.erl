@@ -17,7 +17,16 @@ login(Ctx) ->
         _ -> zev_http:redirect(~"/")
     end.
 
-sign_in(#{state := #{form := Form}} = Ctx) ->
+%% Only one expensive password check at a time on the small instance.
+sign_in(Ctx) ->
+    try register(folio_sign_in, self()) of
+        true ->
+            try authenticate(Ctx)
+            after unregister(folio_sign_in) end
+    catch error:badarg -> zev_http:text(429, ~"Sign-in busy. Please try again.")
+    end.
+
+authenticate(#{state := #{form := Form}} = Ctx) ->
     Name = maps:get(~"username", Form, <<>>),
     Password = maps:get(~"password", Form, <<>>),
     Account = zev_pool:run(folio_notes, #{wait => 500}, fun(Store) ->

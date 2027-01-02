@@ -1,0 +1,24 @@
+<a class="back" href="{{state.base}}/notes/{{data.slug}}">← Back to note</a>
+<h1>Version history</h1>
+{{#data.changed}}<p role="alert">Nothing restored. Review the latest version before trying again.</p>{{/data.changed}}
+<p>Restoring replaces the title, tags and text. Attachments stay as they are.</p>
+<section class="versions">
+  <h2>Current · {{data.current_title}}</h2>
+  <small>{{data.tag_text}}</small>
+  <pre tabindex="0">{{data.body}}</pre>
+  {{#data.history}}
+  <details>
+    <summary id="version-{{id}}">{{date}} · {{title}} · #{{id}}</summary>
+    <small>{{tag_text}}</small>
+    <pre tabindex="0">{{body}}</pre>
+    <form action="{{state.base}}/notes/{{data.slug}}/history" method="post">
+      <input type="hidden" name="csrf" value="{{state.csrf}}">
+      <input type="hidden" name="revision" value="{{data.revision}}">
+      <input type="hidden" name="version" value="{{id}}">
+      <button type="submit" aria-describedby="version-{{id}}">Restore this version</button>
+    </form>
+  </details>
+  {{/data.history}}
+  {{^data.history}}<p>No earlier versions yet.</p>{{/data.history}}
+  <small>Up to ten earlier versions, newest first.</small>
+</section>

@@ -90,11 +90,36 @@ if (button && status) {
   let marker;
   let generation = 0;
 
+  let manualOnly = false;
+  let uncertain = false;
+  const copies = window.folioDrafts?.(form, (text, unconfirmed) => {
+    uncertain = unconfirmed;
+    copies.lock();
+    generation++;
+    const saved = {...ancestor, tag_text: ancestor.tags, revision: revision.value};
+    apply(title, text.title);
+    apply(tags, text.tags);
+    apply(body, text.body);
+    body.dispatchEvent(new Event('folio:remote'));
+    body.dispatchEvent(new Event('folio:compare'));
+    body.focus();
+    window.addEventListener('beforeunload', warn);
+    pending = true;
+    if (revision.value) {
+      compare(saved);
+      announce('Local draft. Review both versions before saving.');
+    } else {
+      manualOnly = true;
+      announce('Local draft. Choose Save note when ready.');
+    }
+  });
+
   function draft() {
     return { title: title.value, tags: tags.value, body: body.value };
   }
 
   function compare(saved) {
+    copies?.lock();
     conflict = saved.revision;
     clearTimeout(timer);
     button.setAttribute('aria-disabled', 'true');
@@ -150,6 +175,8 @@ if (button && status) {
     revision.value = saved.revision;
     button.removeAttribute('aria-disabled');
     pending = Object.keys(merged).some(key => merged[key] !== theirs[key]);
+    if (pending) copies?.record(draft(), uncertain);
+    else copies?.saved();
     if (pending) {
       window.addEventListener('beforeunload', warn);
       due ??= performance.now() + 2000;
@@ -237,7 +264,7 @@ if (button && status) {
 
   function schedule() {
     clearTimeout(timer);
-    if (paused || saving || stale || conflict || !pending) return;
+    if (manualOnly || paused || saving || stale || conflict || !pending) return;
     if (composing) {
       announce('Unsaved changes');
       return;
@@ -251,6 +278,8 @@ if (button && status) {
   }
 
   function changed() {
+    copies?.lock();
+    copies?.record(draft(), uncertain, saving);
     window.addEventListener('beforeunload', warn);
     pending = true;
     due = performance.now() + 2000;
@@ -270,6 +299,7 @@ if (button && status) {
   function pause(message) {
     clearTimeout(timer);
     paused = true;
+    copies?.lock();
     clearTimeout(readTimer);
     if (document.activeElement === retry || panel.contains(document.activeElement)) {
       body.dispatchEvent(new Event('folio:compare'));
@@ -287,6 +317,9 @@ if (button && status) {
     clearTimeout(timer);
     generation++;
     const sent = draft();
+    copies?.lock();
+    uncertain = true;
+    copies?.record(sent, true, true);
     saving = true;
     due = null;
     resolve.setAttribute('aria-disabled', 'true');
@@ -298,6 +331,7 @@ if (button && status) {
     try {
       const fields = new URLSearchParams(new FormData(form));
       fields.set('autosave', 'yes');
+      if (copies && !revision.value) fields.set('attempt', copies.attempt());
       if (resolving) fields.set('revision', conflict);
       const response = await fetch(form.action, {
         method: 'POST',
@@ -316,6 +350,20 @@ if (button && status) {
       }
       const result = await response.json();
       if (paused) return;
+      if (response.status === 409 && !revision.value && /^[a-f0-9]{64}$/.test(result.existing)) {
+        const link = document.querySelector('#existing');
+        link.href = base + '/notes/' + result.existing;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.hidden = false;
+        pause('This note was already created. Compare the saved note with your draft below.');
+        link.focus();
+        return;
+      }
+      if (response.status === 422 || response.status === 409) {
+        uncertain = false;
+        copies?.record(draft(), false);
+      }
       if (response.status === 422) {
         if (resolving && pending) {
           announce('Save rejected. Review your changes and try again.');
@@ -364,11 +412,14 @@ if (button && status) {
           body.focus();
         }
       }
+      uncertain = false;
+      manualOnly = false;
       revision.value = result.revision;
       ancestor = sent;
       normalized = { title: result.title, tags: result.tag_text };
       if (form.getAttribute('action') === base + '/new') {
         const edit = base + '/notes/' + result.slug + '/edit';
+        form.dataset.slug = result.slug;
         form.action = edit;
         history.replaceState(null, '', edit);
         form.querySelector('h1').textContent = 'Edit note';
@@ -376,6 +427,8 @@ if (button && status) {
         form.dispatchEvent(new Event('folio:created'));
         requestRead();
       }
+      if (pending) copies?.record(draft(), false);
+      else copies?.saved();
       clearErrors();
       if (!pending) {
         window.removeEventListener('beforeunload', warn);
@@ -387,7 +440,8 @@ if (button && status) {
       }
     } catch {
       if (paused) return;
-      // Even a timed-out create may already have committed. Never replay it.
+      copies?.record(draft(), true);
+      // The server may have committed. Only an explicit review can retry.
       pause('Save unconfirmed. Copy this draft and check the notebook.');
     } finally {
       clearTimeout(timeout);

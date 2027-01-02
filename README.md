@@ -1,6 +1,6 @@
 # Folio
 
-A Markdown notebook built one chapter at a time with [Ze’ev](https://github.com/hegyessy/zev). Chapter 11 lets writers attach a file while continuing to edit a shared note.
+A Markdown notebook built one chapter at a time with [Ze’ev](https://github.com/hegyessy/zev). Chapter 12 helps writers recover a local draft and owners restore an earlier version.
 
 Use sample text on a trusted computer. SQLite stores notes in plain text and browser history can include titles, URLs and searches. Anyone with access to the files or the operator terminal can read the database. This is a loopback tutorial with in-memory sessions and no sign-in throttling or password recovery. Keep it off public networks.
 
@@ -27,7 +27,7 @@ The `--no-reload` flag keeps code edits from interrupting the exercise. Run data
 
 To choose another file, set `ZEV_DATABASE` to the same absolute path for every database command and server launch. Tests create and remove their own databases. Chapter 3's temporary edits must be copied out before stopping that version.
 
-**Upgrading an existing notebook** — Stop the server and back up your database first. Use the same path, run build, test, setup and status above, then create only missing writers and start the server. Skip the seed step. Chapter 9 adds memberships and chapter 11 adds attachments and file parts. Notes from before chapter 7, including samples, belong to `owner`. Only the local operator can create that writer. Creating another writer first gives that person an empty notebook. Keep the backup for use with older code.
+**Upgrading an existing notebook** — Stop the server and back up your database first. Use the same path, run build, test, setup and status above, then create only missing writers and start the server. Skip the seed step. Chapter 9 adds memberships and chapter 11 adds attachments and file parts. Chapter 12 adds note history. Notes from before chapter 7, including samples, belong to `owner`. Only the local operator can create that writer. Creating another writer first gives that person an empty notebook. Keep the backup for use with older code.
 
 Open [the notebook](http://127.0.0.1:4000/), sign in as `owner` and choose **New note**. Enter a title and a few lines, then choose **Save note**. Open the saved page in two tabs and choose **Edit** in both. Edit a different line in each tab. Wait for both edits to appear in both tabs.
 
@@ -49,7 +49,17 @@ Readers can browse and search. Editors can also create and update notes. Only th
 
 With JavaScript on, changes to the title, tags or body save after two seconds of inactivity. Supply a title first. When using an input method, the timer starts after you finish composing the character. The first save changes the address to the note’s edit page. **Saved** means the server acknowledged your changes. **Save note** sends the same request immediately when idle and opens the reading page unless you keep typing. The ordinary form works without scripts.
 
-Edits made during a save wait for its revision. If the outcome is uncertain, automatic writes stop. Copy your draft and check the notebook in another tab. An unsaved draft lives only in this tab. Closing it early can lose work.
+Edits made during a save wait for its revision. If the outcome is uncertain, automatic writes stop. Copy your draft and check the notebook in another tab. By default, an unsaved draft lives only in this tab. Closing it early can lose work.
+
+## Recover a draft or restore a version
+
+On a trusted device, check **Keep a recovery copy on this device** in the editor. Look for **Local copy kept** before leaving. After an interruption, sign in as the same writer in the same browser profile and reopen the same editor, or **New note** for an unconfirmed first save. Expand the local copy and choose **Review draft** before typing. Compare, combine and explicitly save. Choose **Discard copy** to forget a draft instead.
+
+Each editing page keeps its own plain-text copy in local storage, scoped by writer, notebook and note. A successful save clears that copy once there are no newer edits. Copies expire after 24 hours from the last write and are pruned on the next signed-in page load. Signing out with JavaScript clears all Folio copies at this origin, including other tabs. Closing a tab, losing access or restarting the server does not clear them. Browser storage can fail or be cleared early. Other users of the device and scripts at this origin can read it. Clear site data if cleanup fails.
+
+A timeout never triggers a blind replay. New notes use a random attempt ID scoped to writer and notebook. Retrying a recovered first save finds the existing note instead of duplicating it, even if the draft has changed. Copy additional edits across manually. Deleting a note frees that identity. Later saves check the reviewed revision.
+
+On the reading page, the owner can open **Version history**, compare earlier text and select **Restore this version**. Each edit or restoration that changes content saves the previous title, tags and Markdown in the same transaction. Folio keeps ten earlier versions. Autosaves count, so these may cover only a few minutes. Restoring preserves attachments and fails if the current revision changed. Deleting the note removes its history.
 
 ## Edit together
 
@@ -99,7 +109,7 @@ cd folio-01
 git switch -c my-notes
 ```
 
-Use `chapter-02.1` and `folio-02` for the notebook index, `chapter-03` and `folio-03` for writing, `chapter-04` and `folio-04` for SQLite, `chapter-05` and `folio-05` for Markdown, `chapter-06` and `folio-06` for search, `chapter-06.1` and `folio-idle` for autosave, `chapter-07` and `folio-private` for private notebooks, `chapter-08` and `folio-live` for Live preview, `chapter-09` and `folio-sharing` for shared notebooks, `chapter-10` and `folio-together` for editing together, or `chapter-11` and `folio-files` for attachments. The [chapter plan](https://github.com/hegyessy/zev/issues/111) tracks the app and its lessons.
+Use `chapter-02.1` and `folio-02` for the notebook index, `chapter-03` and `folio-03` for writing, `chapter-04` and `folio-04` for SQLite, `chapter-05` and `folio-05` for Markdown, `chapter-06` and `folio-06` for search, `chapter-06.1` and `folio-idle` for autosave, `chapter-07` and `folio-private` for private notebooks, `chapter-08` and `folio-live` for Live preview, `chapter-09` and `folio-sharing` for shared notebooks, `chapter-10` and `folio-together` for editing together, `chapter-11` and `folio-files` for attachments, or `chapter-12` and `folio-recovery` for recovery. The [chapter plan](https://github.com/hegyessy/zev/issues/111) tracks the app and its lessons.
 
 The draft `tutorial` branch carries the Ze’ev documentation site. To preview it alongside the app, run these commands from the app directory in another terminal.
 

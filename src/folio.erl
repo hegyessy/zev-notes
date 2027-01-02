@@ -3,6 +3,7 @@
 -export([routes/0, config/0, children/0, database/0]).
 
 routes() ->
+    [{get, ~"/healthz", fun folio_release:health/1}] ++
     zev_web:group([zev:browser()], [
         {get, ~"/login", fun folio_auth:login/1},
         {post, ~"/login", fun folio_auth:sign_in/1}
@@ -50,9 +51,11 @@ notebook(Base) ->
      || {Method, Path, Checks, Handler} <- Routes].
 
 config() ->
-    #{static => #{include => [fun zev_live:assets/0]},
+    {IP, Origin} = folio_release:listener(os:getenv("RENDER_EXTERNAL_URL")),
+    #{ip => IP, request_log => false,
+      static => #{include => [fun zev_live:assets/0]},
       views => #{layout => ~"layouts/site"}, error_handler => #{404 => ~"404"},
-      sessions => #{store => memory, origin => development,
+      sessions => #{store => memory, origin => Origin,
                     memory => #{idle_timeout_ms => 1800000, absolute_timeout_ms => 28800000},
                     form => #{max_bytes => 1048576}}}.
 

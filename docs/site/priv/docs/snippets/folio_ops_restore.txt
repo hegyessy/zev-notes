@@ -1,0 +1,4 @@
+export PGDATABASE=notebook_check
+pg_restore --single-transaction --no-owner --no-privileges --dbname="$PGDATABASE" "$backup/notebook.dump"
+bin/zev db status --offline
+bin/zev server --port 4001 --no-reload

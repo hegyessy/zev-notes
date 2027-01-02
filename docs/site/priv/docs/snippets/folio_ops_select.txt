@@ -1,0 +1,5 @@
+unset ZEV_DATABASE PGHOSTADDR PGSERVICE PGOPTIONS
+export FOLIO_DB=postgres
+export PGHOST=localhost PGPORT=5432 PGUSER=folio PGDATABASE=notebook
+export PGSSLMODE=verify-full PGGSSENCMODE=disable
+export PGSSLROOTCERT="$HOME/folio-ca.pem"

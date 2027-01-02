@@ -1,0 +1,4 @@
+psql -X -v ON_ERROR_STOP=1 -c 'CREATE SCHEMA folio'
+bin/zev db setup --offline
+bin/zev db status --offline
+python3 bin/import_sqlite.py "$HOME/folio-source/database.sqlite3"

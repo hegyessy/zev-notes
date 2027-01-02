@@ -288,7 +288,26 @@ folio(Root, Journey, Env, Version) ->
          || Script <- ["folio_private_test.ts", "folio_together_test.ts", "folio_files_test.ts",
                        "folio_recovery_test.ts"]]
     end),
-    ct:pal("Passed Folio chapters 1 to 12 from the displayed files.").
+    Pg = zev_tool_guide:sample(Root, "folio_ops_dependency"),
+    ok = file:write_file(Config, binary:replace(zev_tool_files:read(Config), ~"{deps, [",
+        <<"{deps, [", Pg/binary>>)),
+    copy(Root, App, [{"folio_ops_database", "src/folio_database.erl"},
+        {"folio_ops_apps", "src/folio.app.src"},
+        {"folio_ops_store", "src/folio_notes.erl"},
+        {"folio_ops_app", "src/folio.erl"},
+        {"folio_ops_writer", "src/folio_writer.erl"},
+        {"folio_ops_import", "bin/import_sqlite.py"},
+        {"folio_ops_probe", "bin/read_probe.py"},
+        {"folio_ops_tests", "test/folio_tests.erl"}]),
+    Local = [{"FOLIO_DB", "sqlite"} | Env],
+    folio_build(App, Local, Version),
+    commands(Root, "folio_migrate", App, Local),
+    development_server(App, Local, "/login", ~"Open notebook", fun(_, _, Base) ->
+        [ct:pal("~ts", [zev_tool_browser:run(Root, "folio_database_test.ts", ["-A"], Root,
+            [{"ZEV_TEST_BASE", Base}, {"FOLIO_CHECKPOINT", Step} | Local], 120000)])
+         || Step <- ["prepare", "verify"]]
+    end),
+    ct:pal("Passed Folio chapters 1 to 13 with the local database.").
 
 folio_writer(App, Env, <<"sh bin/writer ", Name/binary>> = Line) ->
     Command = string:lexemes(binary_to_list(Line), " "),

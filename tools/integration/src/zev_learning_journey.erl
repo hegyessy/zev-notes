@@ -307,7 +307,17 @@ folio(Root, Journey, Env, Version) ->
             [{"ZEV_TEST_BASE", Base}, {"FOLIO_CHECKPOINT", Step} | Local], 120000)])
          || Step <- ["prepare", "verify"]]
     end),
-    ct:pal("Passed Folio chapters 1 to 13 with the local database.").
+    copy(Root, App, [{"folio_deploy_app", "src/folio.erl"},
+        {"folio_deploy_auth", "src/folio_auth.erl"},
+        {"folio_deploy_release", "src/folio_release.erl"},
+        {"folio_deploy_tests", "test/folio_release_tests.erl"},
+        {"folio_deploy_start", "bin/render"},
+        {"folio_deploy_image", "Dockerfile"},
+        {"folio_deploy_ignore", ".dockerignore"},
+        {"folio_deploy_blueprint", "render.yaml"}]),
+    folio_build(App, Local, Version),
+    commands(Root, "folio_deploy_build", App, Local),
+    ct:pal("Passed Folio chapters 1 to 14 with the local database.").
 
 folio_writer(App, Env, <<"sh bin/writer ", Name/binary>> = Line) ->
     Command = string:lexemes(binary_to_list(Line), " "),

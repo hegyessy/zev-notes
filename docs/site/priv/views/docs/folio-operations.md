@@ -89,3 +89,5 @@ Run one Folio process with one pooled connection. This serializes writes that ch
 - Log route patterns, durations, status codes and counts. Exclude raw URLs, request bodies, SQL values, credentials, cookies, filenames, crash dumps and raw supervisor events. Keep database error statements and parameter logging off for sensitive data. The importer hides driver diagnostics because failed rows can contain private text.
 
 Stop the test servers. Before reopening a real restore, check accounts and sharing grants. A backup can bring back an old password or access you revoked later. Set a retention period because deleted text can survive in backups. After verification, have the operator remove the isolated rehearsal database and remove the disposable dump from `$backup` before closing the shell. Keep the original backup protected and release temporary credentials.
+
+Next, [deploy a fresh notebook on Render](/docs/folio-render).
